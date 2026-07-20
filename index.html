@@ -3,18 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0f1115">
+<meta name="theme-color" content="#FBF7EE">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Workout">
 <title>Workout Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root{
-    --bg:#0f1115; --surface:#181b22; --surface2:#20242e; --border:#2a2f3a;
-    --text:#f2f3f5; --muted:#9aa1ac; --accent:#4ade80; --accent-dim:#1f3d2b;
-    --danger:#f87171; --warn:#fbbf24;
+    --bg:#FBF7EE; --surface:#FFFFFF; --surface2:#F1E9D8; --border:#E1D6BE;
+    --text:#22283A; --muted:#8A8271; --accent:#3355D6; --accent-dim:#E3E8FB; --accent-text:#FFFFFF;
+    --danger:#D64545; --danger-text:#FFFFFF; --warn:#C9860B;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{margin:0; padding:0; height:100%; overscroll-behavior-y:none;}
@@ -29,31 +29,32 @@
     position:sticky; top:0; background:var(--bg); z-index:10;
     border-bottom:1px solid var(--border);
   }
-  header h1{font-size:19px; margin:0; font-weight:700; display:flex; align-items:center; gap:8px;}
+  header h1{font-size:19px; margin:0; font-weight:700; display:flex; align-items:center; gap:8px; color:var(--text);}
   main{flex:1; overflow-y:auto; padding:14px 14px 90px;}
   nav.tabs{
     position:fixed; bottom:0; left:0; right:0; display:flex;
     background:var(--surface); border-top:1px solid var(--border);
     padding-bottom:env(safe-area-inset-bottom); z-index:20;
+    box-shadow:0 -2px 6px rgba(51,85,214,.06);
   }
   nav.tabs button{
     flex:1; background:none; border:none; color:var(--muted); font-size:11px;
     padding:10px 0 8px; display:flex; flex-direction:column; align-items:center; gap:3px;
   }
-  nav.tabs button .ic{font-size:20px;}
+  nav.tabs button .ic{font-size:19px;}
   nav.tabs button.active{color:var(--accent);}
   .view{display:none;}
   .view.active{display:block;}
   .card{
     background:var(--surface); border:1px solid var(--border); border-radius:14px;
-    padding:14px; margin-bottom:12px;
+    padding:14px; margin-bottom:12px; box-shadow:0 1px 4px rgba(34,40,58,.05);
   }
   .btn{
-    background:var(--accent); color:#08130c; border:none; border-radius:12px;
+    background:var(--accent); color:var(--accent-text); border:none; border-radius:12px;
     padding:13px 16px; font-size:15px; font-weight:700; width:100%; cursor:pointer;
   }
   .btn.secondary{background:var(--surface2); color:var(--text); border:1px solid var(--border); font-weight:600;}
-  .btn.danger{background:var(--danger); color:#2a0a0a;}
+  .btn.danger{background:var(--danger); color:var(--danger-text);}
   .btn.small{width:auto; padding:9px 14px; font-size:13px; border-radius:10px;}
   .btn.ghost{background:none; border:1px solid var(--border); color:var(--text); font-weight:600;}
   .row{display:flex; gap:10px; align-items:center;}
@@ -77,6 +78,7 @@
   .ex-block{border:1px solid var(--border); border-radius:12px; margin-bottom:10px; overflow:hidden;}
   .ex-head{padding:12px 14px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; background:var(--surface2);}
   .ex-head .name{font-weight:700; font-size:15px;}
+  .ex-head .hint{display:block; font-size:11px; font-weight:400; color:var(--muted); margin-top:2px;}
   .ex-body{padding:10px 14px 14px; display:none;}
   .ex-body.open{display:block;}
   table.sets{width:100%; border-collapse:collapse; margin-bottom:10px;}
@@ -91,28 +93,37 @@
   .hist-item{padding:12px 4px; border-bottom:1px solid var(--border); cursor:pointer;}
   .hist-item:last-child{border-bottom:none;}
   .hist-item .top{display:flex; justify-content:space-between; font-weight:700; font-size:15px;}
-  .badge{background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:2px 8px; font-size:11px; color:var(--muted);}
+  .badge{background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:2px 8px; font-size:11px; color:var(--muted); white-space:nowrap;}
   .timer-wrap{position:fixed; left:14px; right:14px; bottom:74px; z-index:15;}
   .timer-box{
     background:var(--accent-dim); border:1px solid var(--accent); border-radius:14px;
     padding:12px 16px; display:flex; justify-content:space-between; align-items:center;
+    box-shadow:0 2px 10px rgba(51,85,214,.15);
   }
   .timer-box .t{font-size:26px; font-weight:800; color:var(--accent); font-variant-numeric:tabular-nums;}
   .tpl-item{padding:12px; border:1px solid var(--border); border-radius:12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;}
-  .modal-bg{position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:50; display:flex; align-items:flex-end;}
+  .modal-bg{position:fixed; inset:0; background:rgba(34,40,58,.55); z-index:50; display:flex; align-items:flex-end;}
   .modal{background:var(--surface); border-radius:18px 18px 0 0; padding:18px; width:100%; max-height:85vh; overflow-y:auto; padding-bottom:calc(24px + env(safe-area-inset-bottom));}
   .modal h3{margin-top:0;}
   .close-x{float:right; background:none; border:none; color:var(--muted); font-size:20px; cursor:pointer;}
   canvas#chart{width:100%; height:160px; background:var(--surface2); border-radius:10px;}
   .toast{
     position:fixed; top:calc(env(safe-area-inset-top) + 10px); left:50%; transform:translateX(-50%);
-    background:var(--surface2); border:1px solid var(--accent); color:var(--text);
+    background:var(--text); border:1px solid var(--accent); color:#fff;
     padding:10px 18px; border-radius:10px; font-size:14px; z-index:99; opacity:0; transition:opacity .2s;
     pointer-events:none;
   }
   .toast.show{opacity:1;}
   select{-webkit-appearance:none; appearance:none;}
   .icon-btn{background:none; border:none; color:var(--muted); font-size:18px; cursor:pointer; padding:4px 8px;}
+  .prog-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:10px; cursor:pointer; box-shadow:0 1px 4px rgba(34,40,58,.05);}
+  .progress-bar{background:var(--surface2); border-radius:999px; height:8px; margin-top:8px; overflow:hidden;}
+  .progress-bar .fill{background:var(--accent); height:100%; border-radius:999px;}
+  .day-block{border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:10px; background:var(--surface2);}
+  .sched-row{display:flex; justify-content:space-between; align-items:center; padding:10px 4px; border-bottom:1px solid var(--border);}
+  .sched-row.done{cursor:pointer;}
+  .sched-row:last-child{border-bottom:none;}
+  .search-result-item{padding:10px 12px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; margin-top:6px; cursor:pointer; font-size:14px;}
 </style>
 </head>
 <body>
@@ -123,6 +134,9 @@
 
   <!-- WORKOUT VIEW -->
   <section id="view-workout" class="view active"></section>
+
+  <!-- PROGRAMS VIEW -->
+  <section id="view-programs" class="view"></section>
 
   <!-- HISTORY VIEW -->
   <section id="view-history" class="view"></section>
@@ -144,6 +158,7 @@
 
 <nav class="tabs">
   <button data-view="workout" class="active"><span class="ic">🏋️</span>Workout</button>
+  <button data-view="programs"><span class="ic">🗂️</span>Programs</button>
   <button data-view="history"><span class="ic">📅</span>History</button>
   <button data-view="templates"><span class="ic">📋</span>Templates</button>
 </nav>
@@ -167,11 +182,17 @@ const DEFAULT_EXERCISES = [
 ];
 
 function loadData(){
+  let d = null;
   try{
     const raw = localStorage.getItem(STORAGE_KEY);
-    if(raw) return JSON.parse(raw);
+    if(raw) d = JSON.parse(raw);
   }catch(e){}
-  return { exercises: [...DEFAULT_EXERCISES], templates: [], sessions: [] };
+  if(!d || typeof d !== 'object') d = {};
+  if(!Array.isArray(d.exercises)) d.exercises = [...DEFAULT_EXERCISES];
+  if(!Array.isArray(d.templates)) d.templates = [];
+  if(!Array.isArray(d.programs)) d.programs = [];
+  if(!Array.isArray(d.sessions)) d.sessions = [];
+  return d;
 }
 function saveData(d){ localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
 
@@ -219,7 +240,7 @@ function closeModal(){ document.getElementById('modal-root').innerHTML = ''; }
 /* =========================================================
    NAV / TABS
 ========================================================= */
-const TITLES = { workout:'Workout', history:'History', templates:'Templates' };
+const TITLES = { workout:'Workout', programs:'Programs', history:'History', templates:'Templates' };
 document.querySelectorAll('nav.tabs button').forEach(btn=>{
   btn.addEventListener('click', ()=> switchView(btn.dataset.view));
 });
@@ -229,6 +250,7 @@ function switchView(name){
   document.getElementById('view-'+name).classList.add('active');
   document.getElementById('header-title').textContent = TITLES[name];
   if(name==='workout') renderWorkout();
+  if(name==='programs') renderPrograms();
   if(name==='history') renderHistory();
   if(name==='templates') renderTemplates();
 }
@@ -285,6 +307,34 @@ function updateTimerDisplay(){
 document.getElementById('timer-stop').addEventListener('click', stopTimer);
 
 /* =========================================================
+   PROGRAM HELPERS
+========================================================= */
+function programSchedule(p){
+  const list = [];
+  for(let w=1; w<=p.weeks; w++){
+    p.days.forEach(day=>{
+      const session = DATA.sessions.find(s=>s.programId===p.id && s.week===w && s.dayId===day.id);
+      list.push({ week:w, day, session: session || null });
+    });
+  }
+  return list;
+}
+function nextProgramSlot(p){
+  return programSchedule(p).find(item=>!item.session) || null;
+}
+function lastPerformance(exerciseName){
+  for(const s of DATA.sessions){
+    const entry = s.entries.find(e=>e.exercise===exerciseName);
+    if(entry && entry.sets.length){
+      let best = entry.sets[0];
+      entry.sets.forEach(st=>{ if((st.weight||0) > (best.weight||0)) best = st; });
+      return { date: s.date, weight: best.weight, reps: best.reps };
+    }
+  }
+  return null;
+}
+
+/* =========================================================
    WORKOUT VIEW
 ========================================================= */
 function renderWorkout(){
@@ -299,37 +349,111 @@ function renderWorkout(){
 }
 
 function renderStartScreen(){
-  const tplOptions = DATA.templates.map(t=>`<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
   return `
     <div class="card">
-      <div class="row between" style="margin-bottom:10px;">
-        <strong>Start a workout</strong>
-      </div>
-      <label class="small-label">Template</label>
-      <select id="start-template">
-        <option value="">Freestyle (no template)</option>
-        ${tplOptions}
+      <strong>Start a workout</strong>
+      <label class="small-label" style="margin-top:12px;">Type</label>
+      <select id="start-type">
+        <option value="freestyle">Freestyle</option>
+        <option value="template">Quick Template</option>
+        <option value="program">Program</option>
       </select>
+      <div id="start-sub" style="margin-top:10px;"></div>
       <div style="height:12px;"></div>
       <button class="btn" id="start-btn">Start Workout</button>
     </div>
-    ${DATA.templates.length===0 ? `<div class="muted" style="text-align:center;">Tip: create a template in the Templates tab to speed up logging.</div>` : ''}
   `;
 }
 
 function attachStartScreenEvents(){
+  const typeSel = document.getElementById('start-type');
+  const subEl = document.getElementById('start-sub');
+
+  function renderSub(){
+    const type = typeSel.value;
+    if(type === 'template'){
+      subEl.innerHTML = DATA.templates.length ? `
+        <label class="small-label">Template</label>
+        <select id="start-template">
+          ${DATA.templates.map(t=>`<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('')}
+        </select>` : `<div class="muted">No templates yet — create one in the Templates tab.</div>`;
+    } else if(type === 'program'){
+      if(DATA.programs.length === 0){
+        subEl.innerHTML = `<div class="muted">No programs yet — create one in the Programs tab.</div>`;
+        return;
+      }
+      subEl.innerHTML = `
+        <label class="small-label">Program</label>
+        <select id="start-program">
+          <option value="">Choose a program…</option>
+          ${DATA.programs.map(p=>`<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('')}
+        </select>
+        <div id="start-program-slot-wrap" style="display:none; margin-top:10px;">
+          <label class="small-label">Which workout?</label>
+          <select id="start-program-slot"></select>
+        </div>`;
+      const progSel = document.getElementById('start-program');
+      progSel.addEventListener('change', ()=>{
+        const p = DATA.programs.find(x=>x.id===progSel.value);
+        const wrap = document.getElementById('start-program-slot-wrap');
+        const slotSel = document.getElementById('start-program-slot');
+        if(!p){ wrap.style.display='none'; return; }
+        const sched = programSchedule(p);
+        const next = nextProgramSlot(p);
+        slotSel.innerHTML = sched.map(item=>{
+          const isNext = next && item.week===next.week && item.day.id===next.day.id;
+          return `<option value="${item.week}|${item.day.id}" ${isNext?'selected':''}>Week ${item.week} — ${escapeHtml(item.day.name)}${item.session?' ✓':''}</option>`;
+        }).join('');
+        wrap.style.display = 'block';
+      });
+    } else {
+      subEl.innerHTML = `<div class="muted">Log any exercises freely.</div>`;
+    }
+  }
+  typeSel.addEventListener('change', renderSub);
+  renderSub();
+
   document.getElementById('start-btn').addEventListener('click', ()=>{
-    const tplId = document.getElementById('start-template').value;
-    const tpl = DATA.templates.find(t=>t.id===tplId);
-    ACTIVE = {
-      id: uid(),
-      startedAt: new Date().toISOString(),
-      templateName: tpl ? tpl.name : 'Freestyle',
-      entries: (tpl ? tpl.exercises : []).map(name=>({ exercise:name, sets:[] }))
-    };
-    saveActive(ACTIVE);
-    renderWorkout();
+    const type = typeSel.value;
+    if(type === 'template'){
+      const sel = document.getElementById('start-template');
+      if(!sel){ toast('Create a template first'); return; }
+      const tpl = DATA.templates.find(t=>t.id===sel.value);
+      if(!tpl){ toast('Choose a template'); return; }
+      ACTIVE = { id: uid(), startedAt: new Date().toISOString(), templateName: tpl.name, entries: tpl.exercises.map(name=>({ exercise:name, sets:[] })) };
+      saveActive(ACTIVE);
+      renderWorkout();
+    } else if(type === 'program'){
+      const progSel = document.getElementById('start-program');
+      if(!progSel){ toast('Create a program first'); return; }
+      const p = DATA.programs.find(x=>x.id===progSel.value);
+      if(!p){ toast('Choose a program'); return; }
+      const slotSel = document.getElementById('start-program-slot');
+      if(!slotSel || !slotSel.value){ toast('Choose a workout'); return; }
+      const [week, dayId] = slotSel.value.split('|');
+      startProgramWorkout(p, +week, dayId);
+      renderWorkout();
+    } else {
+      ACTIVE = { id: uid(), startedAt: new Date().toISOString(), templateName: 'Freestyle', entries: [] };
+      saveActive(ACTIVE);
+      renderWorkout();
+    }
   });
+}
+
+function startProgramWorkout(program, week, dayId){
+  const day = program.days.find(d=>d.id===dayId);
+  if(!day) return;
+  ACTIVE = {
+    id: uid(),
+    startedAt: new Date().toISOString(),
+    templateName: `${program.name} — Wk${week} ${day.name}`,
+    programId: program.id,
+    programName: program.name,
+    week, dayId: day.id, dayName: day.name,
+    entries: day.exercises.map(name=>({ exercise:name, sets:[] }))
+  };
+  saveActive(ACTIVE);
 }
 
 function renderActiveWorkout(){
@@ -338,6 +462,8 @@ function renderActiveWorkout(){
     .map(name=>`<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
 
   const blocks = ACTIVE.entries.map((entry, idx)=>{
+    const last = lastPerformance(entry.exercise);
+    const hint = last ? `Last time: ${last.weight} lbs × ${last.reps}` : 'No previous data';
     const setsRows = entry.sets.map((s,si)=>`
       <tr>
         <td>${si+1}</td>
@@ -349,7 +475,7 @@ function renderActiveWorkout(){
     return `
       <div class="ex-block" data-idx="${idx}">
         <div class="ex-head" data-idx="${idx}">
-          <span class="name">${escapeHtml(entry.exercise)}</span>
+          <span class="name">${escapeHtml(entry.exercise)}<span class="hint">${escapeHtml(hint)}</span></span>
           <span class="row" style="gap:10px;">
             <span class="badge">${entry.sets.length} set${entry.sets.length===1?'':'s'}</span>
             <button class="icon-btn del-ex" data-idx="${idx}">🗑</button>
@@ -427,7 +553,6 @@ function attachActiveWorkoutEvents(){
       ACTIVE.entries[idx].sets.push({ reps, weight: isNaN(weight)?0:weight });
       saveActive(ACTIVE);
       renderWorkout();
-      // reopen the block after re-render
       const body = document.querySelector(`.ex-body[data-idx="${idx}"]`);
       if(body) body.classList.add('open');
     });
@@ -477,6 +602,11 @@ function attachActiveWorkoutEvents(){
       id: uid(),
       date: new Date().toISOString(),
       name: ACTIVE.templateName,
+      programId: ACTIVE.programId || null,
+      programName: ACTIVE.programName || null,
+      week: ACTIVE.week || null,
+      dayId: ACTIVE.dayId || null,
+      dayName: ACTIVE.dayName || null,
       entries: ACTIVE.entries.filter(e=>e.sets.length>0)
     };
     DATA.sessions.unshift(session);
@@ -490,50 +620,288 @@ function attachActiveWorkoutEvents(){
 }
 
 /* =========================================================
+   PROGRAMS VIEW
+========================================================= */
+function renderPrograms(){
+  const el = document.getElementById('view-programs');
+  el.innerHTML = `
+    <button class="btn" id="new-program-btn">+ New Program</button>
+    <h2 class="section-title">Your Programs</h2>
+    ${DATA.programs.length===0 ? `<div class="empty"><div class="big">🗂️</div>No programs yet.<br>Build a multi-week plan to get started.</div>` :
+      DATA.programs.map(p=>{
+        const total = p.weeks * p.days.length;
+        const completed = DATA.sessions.filter(s=>s.programId===p.id).length;
+        const pct = total ? Math.round(completed/total*100) : 0;
+        return `
+          <div class="prog-card" data-id="${p.id}">
+            <div class="row between">
+              <strong>${escapeHtml(p.name)}</strong>
+              <span class="badge">${p.weeks}wk</span>
+            </div>
+            <div class="muted">${p.days.length} workout${p.days.length===1?'':'s'}/week · ${completed}/${total} complete</div>
+            <div class="progress-bar"><div class="fill" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }).join('')
+    }
+  `;
+  document.getElementById('new-program-btn').addEventListener('click', ()=> openProgramEditor(null));
+  document.querySelectorAll('.prog-card').forEach(card=>{
+    card.addEventListener('click', ()=> openProgramDetail(card.dataset.id));
+  });
+}
+
+function openProgramEditor(id){
+  const prog = id ? DATA.programs.find(p=>p.id===id) : null;
+  const state = {
+    name: prog ? prog.name : '',
+    weeks: prog ? prog.weeks : 4,
+    days: prog ? prog.days.map(d=>({ id:d.id, name:d.name, exercises:[...d.exercises] })) : [ { id: uid(), name:'Day 1', exercises:[] } ]
+  };
+
+  function daysHtml(){
+    return state.days.map((day, idx)=>`
+      <div class="day-block" data-idx="${idx}">
+        <div class="row between" style="margin-bottom:8px;">
+          <input type="text" class="day-name-input" data-idx="${idx}" value="${escapeHtml(day.name)}" placeholder="Workout name (e.g. Push Day)" style="flex:1; margin-right:8px;">
+          <button class="icon-btn remove-day-btn" data-idx="${idx}">🗑</button>
+        </div>
+        <div class="row wrap day-ex-chips" style="gap:8px;">
+          ${DATA.exercises.map(n=>`<span class="chip day-chip ${day.exercises.includes(n)?'selected':''}" data-idx="${idx}" data-name="${escapeHtml(n)}">${escapeHtml(n)}</span>`).join('')}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function attachDayEvents(){
+    document.querySelectorAll('.day-name-input').forEach(inp=>{
+      inp.addEventListener('input', ()=>{ state.days[+inp.dataset.idx].name = inp.value; });
+    });
+    document.querySelectorAll('.remove-day-btn').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        state.days.splice(+b.dataset.idx,1);
+        rerenderDays();
+      });
+    });
+    document.querySelectorAll('.day-chip').forEach(chip=>{
+      chip.addEventListener('click', ()=>{
+        const idx = +chip.dataset.idx, name = chip.dataset.name;
+        const day = state.days[idx];
+        const pos = day.exercises.indexOf(name);
+        if(pos>-1) day.exercises.splice(pos,1); else day.exercises.push(name);
+        chip.classList.toggle('selected');
+      });
+    });
+  }
+  function rerenderDays(){
+    document.getElementById('days-container').innerHTML = daysHtml();
+    attachDayEvents();
+  }
+
+  openModal(`
+    <button class="close-x" id="modal-close">✕</button>
+    <h3>${id?'Edit':'New'} Program</h3>
+    <label class="small-label">Program name</label>
+    <input type="text" id="prog-name-input" value="${escapeHtml(state.name)}" placeholder="e.g. 8-Week Strength Block">
+    <label class="small-label" style="margin-top:12px;">Length (weeks)</label>
+    <input type="number" id="prog-weeks-input" min="1" max="52" value="${state.weeks}">
+    <h2 class="section-title" style="margin-top:16px;">Workout Days</h2>
+    <div id="days-container">${daysHtml()}</div>
+    <button class="btn secondary small" id="add-day-btn" style="margin-top:6px;">+ Add Workout Day</button>
+    <div style="height:16px;"></div>
+    <button class="btn" id="save-prog-btn">Save Program</button>
+  `);
+
+  document.getElementById('modal-close').addEventListener('click', closeModal);
+  document.getElementById('add-day-btn').addEventListener('click', ()=>{
+    state.days.push({ id: uid(), name: 'Day '+(state.days.length+1), exercises:[] });
+    rerenderDays();
+  });
+  attachDayEvents();
+  document.getElementById('save-prog-btn').addEventListener('click', ()=>{
+    const name = document.getElementById('prog-name-input').value.trim();
+    const weeks = parseInt(document.getElementById('prog-weeks-input').value) || 0;
+    if(!name){ toast('Enter a program name'); return; }
+    if(weeks < 1){ toast('Enter a valid number of weeks'); return; }
+    if(state.days.length === 0){ toast('Add at least one workout day'); return; }
+    for(const d of state.days){
+      if(!d.name.trim()){ toast('Name every workout day'); return; }
+      if(d.exercises.length === 0){ toast(`Add exercises to "${d.name}"`); return; }
+    }
+    const programObj = {
+      id: id || uid(),
+      name,
+      weeks,
+      days: state.days.map(d=>({ id:d.id, name:d.name.trim(), exercises:[...d.exercises] }))
+    };
+    if(id) DATA.programs = DATA.programs.map(p=>p.id===id?programObj:p);
+    else DATA.programs.push(programObj);
+    saveData(DATA);
+    closeModal();
+    renderPrograms();
+    toast('Program saved');
+  });
+}
+
+function openProgramDetail(id){
+  const p = DATA.programs.find(x=>x.id===id);
+  if(!p) return;
+  const sched = programSchedule(p);
+  const next = nextProgramSlot(p);
+  let currentWeek = null;
+  const rows = sched.map(item=>{
+    const isNext = next && item.week===next.week && item.day.id===next.day.id;
+    let weekHeader = '';
+    if(item.week !== currentWeek){ currentWeek = item.week; weekHeader = `<h2 class="section-title" style="margin-top:14px;">Week ${item.week}</h2>`; }
+    const status = item.session
+      ? `<span class="badge" style="border-color:var(--accent); color:var(--accent);">Done ${new Date(item.session.date).toLocaleDateString()}</span>`
+      : `<button class="btn small ${isNext?'':'ghost'} start-slot-btn" data-week="${item.week}" data-day="${item.day.id}">Start</button>`;
+    return `${weekHeader}<div class="sched-row ${item.session?'done':''}" ${item.session?`data-session="${item.session.id}"`:''}>
+      <span>${escapeHtml(item.day.name)}</span>${status}
+    </div>`;
+  }).join('');
+
+  openModal(`
+    <button class="close-x" id="modal-close">✕</button>
+    <h3>${escapeHtml(p.name)}</h3>
+    <div class="muted" style="margin-bottom:10px;">${p.weeks} weeks · ${p.days.length} workout${p.days.length===1?'':'s'}/week</div>
+    <div class="row" style="gap:8px; margin-bottom:6px;">
+      <button class="btn secondary small" id="edit-prog-btn">Edit</button>
+      <button class="btn danger small" id="delete-prog-btn">Delete</button>
+    </div>
+    <div id="sched-list">${rows}</div>
+  `);
+
+  document.getElementById('modal-close').addEventListener('click', closeModal);
+  document.getElementById('edit-prog-btn').addEventListener('click', ()=>{ closeModal(); openProgramEditor(id); });
+  document.getElementById('delete-prog-btn').addEventListener('click', ()=>{
+    openModal(`
+      <h3>Delete "${escapeHtml(p.name)}"?</h3>
+      <p class="muted">Logged workouts for this program will stay in History but lose the program link.</p>
+      <div class="row" style="gap:10px;">
+        <button class="btn secondary" id="modal-no">Cancel</button>
+        <button class="btn danger" id="modal-yes">Delete</button>
+      </div>
+    `);
+    document.getElementById('modal-no').addEventListener('click', ()=> openProgramDetail(id));
+    document.getElementById('modal-yes').addEventListener('click', ()=>{
+      DATA.programs = DATA.programs.filter(x=>x.id!==id);
+      saveData(DATA);
+      closeModal();
+      renderPrograms();
+    });
+  });
+  document.querySelectorAll('.start-slot-btn').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      if(ACTIVE){ toast('Finish or cancel your current workout first'); return; }
+      startProgramWorkout(p, +b.dataset.week, b.dataset.day);
+      closeModal();
+      switchView('workout');
+    });
+  });
+  document.querySelectorAll('.sched-row.done').forEach(row=>{
+    row.addEventListener('click', ()=> showSessionDetail(row.dataset.session));
+  });
+}
+
+/* =========================================================
    HISTORY VIEW
 ========================================================= */
 function renderHistory(){
   const el = document.getElementById('view-history');
-  if(DATA.sessions.length===0){
-    el.innerHTML = `<div class="empty"><div class="big">📅</div>No workouts logged yet.<br>Finish a workout to see it here.</div>`;
-    return;
-  }
-  const allExerciseNames = [...new Set(DATA.sessions.flatMap(s=>s.entries.map(e=>e.exercise)))];
-
   el.innerHTML = `
     <div class="card">
-      <div class="row between" style="margin-bottom:8px;">
-        <strong>Progress</strong>
+      <strong>Search Exercise History</strong>
+      <div style="margin-top:8px;">
+        <input type="text" id="ex-search-input" placeholder="e.g. Bench Press" autocomplete="off">
+        <div id="ex-search-results"></div>
       </div>
-      <select id="progress-ex-select">
-        <option value="">Choose exercise…</option>
-        ${allExerciseNames.map(n=>`<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('')}
-      </select>
-      <div id="progress-chart-wrap" style="margin-top:12px; display:none;">
-        <canvas id="chart"></canvas>
-        <div id="progress-table" style="margin-top:10px;"></div>
+      <div id="progress-chart-wrap" style="display:none; margin-top:14px;">
+        <strong id="progress-ex-name"></strong>
+        <div style="margin-top:8px;">
+          <canvas id="chart"></canvas>
+        </div>
+        <div id="progress-table"></div>
       </div>
     </div>
+
+    ${DATA.programs.length ? `
+    <div class="card">
+      <strong>Browse by Program</strong>
+      <label class="small-label" style="margin-top:10px;">Program</label>
+      <select id="hist-program-select">
+        <option value="">Choose a program…</option>
+        ${DATA.programs.map(p=>`<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('')}
+      </select>
+      <div id="hist-day-wrap" style="display:none; margin-top:10px;">
+        <label class="small-label">Workout</label>
+        <select id="hist-day-select"></select>
+      </div>
+      <div id="hist-day-exercises" class="row wrap" style="margin-top:12px; gap:8px;"></div>
+    </div>` : ''}
+
     <h2 class="section-title">Past Workouts</h2>
+    ${DATA.sessions.length===0 ? `<div class="empty"><div class="big">📅</div>No workouts logged yet.<br>Finish a workout to see it here.</div>` : `
     <div class="card" style="padding:6px 14px;">
       ${DATA.sessions.map(s=>{
         const totalSets = s.entries.reduce((sum,e)=>sum+e.sets.length,0);
         const d = new Date(s.date);
         return `<div class="hist-item" data-id="${s.id}">
           <div class="top"><span>${escapeHtml(s.name)}</span><span class="muted" style="font-weight:400;">${d.toLocaleDateString()}</span></div>
-          <div class="muted">${s.entries.length} exercises · ${totalSets} sets</div>
+          <div class="row between" style="margin-top:2px;">
+            <span class="muted">${s.entries.length} exercises · ${totalSets} sets</span>
+            ${s.programName ? `<span class="badge">${escapeHtml(s.programName)} · Wk${s.week}</span>` : ''}
+          </div>
         </div>`;
       }).join('')}
-    </div>
+    </div>`}
   `;
 
   document.querySelectorAll('.hist-item').forEach(item=>{
     item.addEventListener('click', ()=> showSessionDetail(item.dataset.id));
   });
-  document.getElementById('progress-ex-select').addEventListener('change', (e)=>{
-    if(e.target.value) drawProgress(e.target.value);
-    else document.getElementById('progress-chart-wrap').style.display='none';
+
+  const searchInput = document.getElementById('ex-search-input');
+  const searchResults = document.getElementById('ex-search-results');
+  searchInput.addEventListener('input', ()=>{
+    const q = searchInput.value.trim().toLowerCase();
+    if(!q){ searchResults.innerHTML = ''; return; }
+    const matches = DATA.exercises.filter(n=>n.toLowerCase().includes(q)).slice(0,8);
+    searchResults.innerHTML = matches.length ? matches.map(n=>`<div class="search-result-item" data-name="${escapeHtml(n)}">${escapeHtml(n)}</div>`).join('') : `<div class="muted" style="padding:6px 2px;">No matching exercises</div>`;
+    searchResults.querySelectorAll('.search-result-item').forEach(item=>{
+      item.addEventListener('click', ()=>{
+        searchInput.value = item.dataset.name;
+        searchResults.innerHTML = '';
+        drawProgress(item.dataset.name);
+      });
+    });
   });
+
+  const progSel = document.getElementById('hist-program-select');
+  if(progSel){
+    const dayWrap = document.getElementById('hist-day-wrap');
+    const daySel = document.getElementById('hist-day-select');
+    const exWrap = document.getElementById('hist-day-exercises');
+    function renderDayExercises(){
+      const p = DATA.programs.find(x=>x.id===progSel.value);
+      const day = p ? p.days.find(d=>d.id===daySel.value) : null;
+      exWrap.innerHTML = day ? day.exercises.map(n=>`<span class="chip" data-name="${escapeHtml(n)}">${escapeHtml(n)}</span>`).join('') : '';
+      exWrap.querySelectorAll('.chip').forEach(chip=>{
+        chip.addEventListener('click', ()=>{
+          searchInput.value = chip.dataset.name;
+          drawProgress(chip.dataset.name);
+        });
+      });
+    }
+    progSel.addEventListener('change', ()=>{
+      const p = DATA.programs.find(x=>x.id===progSel.value);
+      if(!p){ dayWrap.style.display='none'; exWrap.innerHTML=''; return; }
+      daySel.innerHTML = p.days.map(d=>`<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
+      dayWrap.style.display = 'block';
+      renderDayExercises();
+    });
+    daySel.addEventListener('change', renderDayExercises);
+  }
 }
 
 function showSessionDetail(id){
@@ -566,7 +934,9 @@ function showSessionDetail(id){
 
 function drawProgress(exerciseName){
   const wrap = document.getElementById('progress-chart-wrap');
+  document.getElementById('progress-ex-name').textContent = exerciseName;
   wrap.style.display = 'block';
+
   const points = [];
   [...DATA.sessions].reverse().forEach(s=>{
     const entry = s.entries.find(e=>e.exercise===exerciseName);
@@ -586,7 +956,7 @@ function drawProgress(exerciseName){
   ctx.clearRect(0,0,W,H);
 
   if(points.length===0){
-    ctx.fillStyle = '#9aa1ac';
+    ctx.fillStyle = '#8A8271';
     ctx.font = '13px sans-serif';
     ctx.fillText('No data for this exercise yet', 12, 80);
   } else {
@@ -596,7 +966,7 @@ function drawProgress(exerciseName){
     const range = (maxW - minW) || 1;
     const stepX = points.length>1 ? (W - pad*2) / (points.length-1) : 0;
 
-    ctx.strokeStyle = '#4ade80';
+    ctx.strokeStyle = '#3355D6';
     ctx.lineWidth = 2;
     ctx.beginPath();
     points.forEach((p,i)=>{
@@ -606,7 +976,7 @@ function drawProgress(exerciseName){
     });
     ctx.stroke();
 
-    ctx.fillStyle = '#4ade80';
+    ctx.fillStyle = '#3355D6';
     points.forEach((p,i)=>{
       const x = pad + i*stepX;
       const y = H - pad - ((p.weight - minW)/range)*(H - pad*2);
@@ -625,6 +995,7 @@ function drawProgress(exerciseName){
   } else {
     tableEl.innerHTML = '';
   }
+  wrap.scrollIntoView({ behavior:'smooth', block:'nearest' });
 }
 
 /* =========================================================
@@ -671,8 +1042,8 @@ function renderTemplates(){
   document.querySelectorAll('#library-chips .chip').forEach(chip=>{
     chip.addEventListener('click', ()=>{
       const name = chip.dataset.name;
-      const inUse = DATA.templates.some(t=>t.exercises.includes(name));
-      if(inUse){ toast('Remove from templates first'); return; }
+      const inUse = DATA.templates.some(t=>t.exercises.includes(name)) || DATA.programs.some(p=>p.days.some(d=>d.exercises.includes(name)));
+      if(inUse){ toast('Remove from templates/programs first'); return; }
       DATA.exercises = DATA.exercises.filter(n=>n!==name);
       saveData(DATA);
       renderTemplates();
