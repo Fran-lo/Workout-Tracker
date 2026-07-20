@@ -3,18 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#FBF7EE">
+<meta name="theme-color" content="#16213E">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Workout">
 <title>Workout Tracker</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root{
-    --bg:#FBF7EE; --surface:#FFFFFF; --surface2:#F1E9D8; --border:#E1D6BE;
-    --text:#22283A; --muted:#8A8271; --accent:#3355D6; --accent-dim:#E3E8FB; --accent-text:#FFFFFF;
-    --danger:#D64545; --danger-text:#FFFFFF; --warn:#C9860B;
+    --bg:#FBF7EE; --surface:#FFFFFF; --surface2:#F3E7D2; --border:#E1CFA9;
+    --navy:#16213E; --blue:#3355D6; --camel:#C8996A; --chocolate:#5B3A29;
+    --text:var(--navy); --muted:#8A7256; --accent:var(--blue); --accent-dim:#E3E8FB; --accent-text:#FFFFFF;
+    --danger:#C4453A; --danger-text:#FFFFFF; --warn:#B4790A;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{margin:0; padding:0; height:100%; overscroll-behavior-y:none;}
@@ -26,25 +27,24 @@
   }
   header{
     padding:16px 16px 10px; padding-top:calc(16px + env(safe-area-inset-top));
-    position:sticky; top:0; background:var(--bg); z-index:10;
-    border-bottom:1px solid var(--border);
+    position:sticky; top:0; background:var(--navy); z-index:10;
   }
-  header h1{font-size:19px; margin:0; font-weight:700; display:flex; align-items:center; gap:9px; color:var(--text);}
-  header h1 svg{color:var(--accent); flex-shrink:0;}
+  header h1{font-size:19px; margin:0; font-weight:700; display:flex; align-items:center; gap:9px; color:#FBF7EE;}
+  header h1 svg{color:var(--camel); flex-shrink:0;}
   main{flex:1; overflow-y:auto; padding:14px 14px 90px;}
   nav.tabs{
     position:fixed; bottom:0; left:0; right:0; display:flex;
-    background:var(--surface); border-top:1px solid var(--border);
+    background:var(--navy);
     padding-bottom:env(safe-area-inset-bottom); z-index:20;
-    box-shadow:0 -2px 6px rgba(51,85,214,.06);
+    box-shadow:0 -2px 10px rgba(0,0,0,.25);
   }
   nav.tabs button{
-    flex:1; background:none; border:none; color:var(--muted); font-size:11px;
+    flex:1; background:none; border:none; color:rgba(251,247,238,.55); font-size:11px;
     padding:8px 0 6px; display:flex; flex-direction:column; align-items:center; gap:2px;
   }
   nav.tabs .ic{width:34px; height:34px; display:flex; align-items:center; justify-content:center; border-radius:11px; transition:background .15s ease;}
-  nav.tabs button.active{color:var(--accent); font-weight:600;}
-  nav.tabs button.active .ic{background:var(--accent-dim);}
+  nav.tabs button.active{color:var(--camel); font-weight:600;}
+  nav.tabs button.active .ic{background:rgba(200,153,106,.18);}
   .view{display:none;}
   .view.active{display:block; animation:fadein .18s ease;}
   @keyframes fadein{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
@@ -70,7 +70,7 @@
   .muted{color:var(--muted); font-size:13px;}
   input[type=text], input[type=number], select{
     background:var(--surface2); border:1px solid var(--border); color:var(--text);
-    border-radius:10px; padding:11px 12px; font-size:15px; width:100%;
+    border-radius:10px; padding:11px 12px; font-size:16px; width:100%;
   }
   input:focus, select:focus{outline:1px solid var(--accent);}
   label.small-label{font-size:12px; color:var(--muted); display:block; margin-bottom:4px;}
@@ -79,7 +79,7 @@
     border-radius:999px; padding:8px 14px; font-size:14px; cursor:pointer; user-select:none;
   }
   .chip.selected{background:var(--accent-dim); border-color:var(--accent); color:var(--accent);}
-  h2.section-title{font-size:15px; margin:18px 0 8px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em;}
+  h2.section-title{font-size:15px; margin:18px 0 8px; color:var(--chocolate); text-transform:uppercase; letter-spacing:.04em;}
   h2.section-title:first-child{margin-top:0;}
   .ex-block{border:1px solid var(--border); border-radius:12px; margin-bottom:10px; overflow:hidden;}
   .ex-head{padding:12px 14px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; background:var(--surface2);}
@@ -91,13 +91,24 @@
   table.sets th{font-size:11px; color:var(--muted); text-align:left; padding:4px 6px; font-weight:600;}
   table.sets td{padding:4px 6px; font-size:14px;}
   table.sets tr:not(:last-child) td{border-bottom:1px solid var(--border);}
-  table.sets td input{padding:7px 8px; font-size:14px;}
+  .set-rows{margin-bottom:10px;}
+  .set-row{display:grid; grid-template-columns:24px 1fr 1fr 28px; gap:8px; align-items:end; margin-bottom:8px;}
+  .set-row .set-num{width:24px; height:24px; border-radius:50%; background:var(--surface2); color:var(--chocolate); font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; margin-bottom:9px; flex-shrink:0;}
+  .set-field{display:flex; flex-direction:column; gap:3px; min-width:0;}
+  .set-field label{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em;}
+  .set-field input{width:100%; min-width:0; padding:9px 6px; font-size:16px; text-align:center;}
+  .set-row .del-set{margin-bottom:5px; flex-shrink:0;}
+  .hint.hint-target{color:var(--camel);}
+  .hint.hint-last{color:var(--muted);}
+  .stepper{display:flex; align-items:center; border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--surface2); flex:0 0 112px;}
+  .stepper .step-btn{background:none; border:none; color:var(--blue); font-size:18px; font-weight:700; width:34px; height:40px; flex-shrink:0; cursor:pointer;}
+  .stepper input{border:none; background:none; text-align:center; padding:9px 2px; width:100%; min-width:0;}
   .empty{text-align:center; color:var(--muted); padding:40px 20px; font-size:14px;}
   .empty .big{margin-bottom:10px; display:flex; align-items:center; justify-content:center; color:var(--border);}
   .hist-item{padding:12px 4px; border-bottom:1px solid var(--border); cursor:pointer;}
   .hist-item:last-child{border-bottom:none;}
   .hist-item .top{display:flex; justify-content:space-between; font-weight:700; font-size:15px;}
-  .badge{background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:2px 8px; font-size:11px; color:var(--muted); white-space:nowrap;}
+  .badge{background:var(--surface2); border:1px solid var(--camel); border-radius:8px; padding:2px 8px; font-size:11px; color:var(--chocolate); white-space:nowrap;}
   .timer-wrap{position:fixed; left:14px; right:14px; bottom:74px; z-index:15;}
   .timer-box{
     background:var(--accent-dim); border:1px solid var(--accent); border-radius:14px;
@@ -402,18 +413,95 @@ const STARTER_PROGRAM = {
   ]
 };
 const SEED_FLAG = 'wt_seed_upperlower4day_v1';
+
+const VAL_PROGRAM = {
+  id: 'seed-val-home-5wk',
+  name: "Val's at Home Workout",
+  weeks: 5,
+  days: [
+    {
+      id: 'seed-val-lower-a',
+      name: 'Lower A (Glutes & Quads)',
+      notes: '',
+      exercises: [
+        { name:'Band Squats', sets:3, reps:'12–15', restSec:null },
+        { name:'Dumbbell Goblet Squats', sets:3, reps:'10–12', restSec:null },
+        { name:'Glute Bridges (Bodyweight or Band)', sets:3, reps:'12–15', restSec:null },
+        { name:'Bulgarian Split Squats', sets:3, reps:'8–12 /leg', restSec:null },
+        { name:'Banded Lateral Walks', sets:3, reps:'10–15 steps /direction', restSec:null },
+        { name:'Standing Calf Raises', sets:3, reps:'15–20', restSec:null }
+      ]
+    },
+    {
+      id: 'seed-val-upper-a',
+      name: 'Upper A (Back & Arms)',
+      notes: '',
+      exercises: [
+        { name:'Band Rows', sets:3, reps:'12–15', restSec:null },
+        { name:'Band Lat Pulldowns', sets:3, reps:'12–15', restSec:null },
+        { name:'Dumbbell Floor Press', sets:3, reps:'10–12', restSec:null },
+        { name:'One-Arm Dumbbell Rows', sets:3, reps:'10–15 /arm', restSec:null },
+        { name:'Biceps Curls', sets:3, reps:'10–15', restSec:null },
+        { name:'Triceps Kickbacks', sets:3, reps:'10–15 /arm', restSec:null }
+      ]
+    },
+    {
+      id: 'seed-val-lower-b',
+      name: 'Lower B (Glutes & Hamstrings)',
+      notes: '',
+      exercises: [
+        { name:'Hip Thrusts (Sofa/Chair Support)', sets:4, reps:'10–15', restSec:null },
+        { name:'Dumbbell Romanian Deadlifts', sets:3, reps:'10–12', restSec:null },
+        { name:'Single-Leg Glute Bridges', sets:3, reps:'10–12 /leg', restSec:null },
+        { name:'Reverse Lunges', sets:3, reps:'8–12 /leg', restSec:null },
+        { name:'Donkey Kicks (Ankle Weights Optional)', sets:3, reps:'12–15 /leg', restSec:null },
+        { name:'Lying Leg Raises', sets:3, reps:'12–15', restSec:null }
+      ]
+    },
+    {
+      id: 'seed-val-upper-b',
+      name: 'Upper B (Back, Shoulders & Arms)',
+      notes: '',
+      exercises: [
+        { name:'Band Pull-Aparts', sets:3, reps:'12–15', restSec:null },
+        { name:'Band Face Pulls', sets:3, reps:'12–15', restSec:null },
+        { name:'Standing Dumbbell Shoulder Press', sets:3, reps:'10–12', restSec:null },
+        { name:'Hammer Curls', sets:3, reps:'10–15', restSec:null },
+        { name:'Band or Dumbbell Rows (Different Angle)', sets:3, reps:'12–15', restSec:null },
+        { name:'Overhead Triceps Extensions (One Dumbbell)', sets:3, reps:'10–15', restSec:null }
+      ]
+    }
+  ]
+};
+const VAL_SEED_FLAG = 'wt_seed_val_home_v1';
+
 function seedStarterProgram(){
-  if(localStorage.getItem(SEED_FLAG)) return;
-  localStorage.setItem(SEED_FLAG, '1');
-  if(DATA.programs.some(p=>p.name === STARTER_PROGRAM.name)) return;
-  const known = new Set(DATA.exercises);
-  STARTER_PROGRAM.days.forEach(day=>{
-    day.exercises.forEach(item=>{
-      if(!known.has(item.name)){ DATA.exercises.push(item.name); known.add(item.name); }
-    });
-  });
-  DATA.programs.push(JSON.parse(JSON.stringify(STARTER_PROGRAM)));
-  saveData(DATA);
+  if(!localStorage.getItem(SEED_FLAG)){
+    localStorage.setItem(SEED_FLAG, '1');
+    if(!DATA.programs.some(p=>p.name === STARTER_PROGRAM.name)){
+      const known = new Set(DATA.exercises);
+      STARTER_PROGRAM.days.forEach(day=>{
+        day.exercises.forEach(item=>{
+          if(!known.has(item.name)){ DATA.exercises.push(item.name); known.add(item.name); }
+        });
+      });
+      DATA.programs.push(JSON.parse(JSON.stringify(STARTER_PROGRAM)));
+      saveData(DATA);
+    }
+  }
+  if(!localStorage.getItem(VAL_SEED_FLAG)){
+    localStorage.setItem(VAL_SEED_FLAG, '1');
+    if(!DATA.programs.some(p=>p.name === VAL_PROGRAM.name)){
+      const known = new Set(DATA.exercises);
+      VAL_PROGRAM.days.forEach(day=>{
+        day.exercises.forEach(item=>{
+          if(!known.has(item.name)){ DATA.exercises.push(item.name); known.add(item.name); }
+        });
+      });
+      DATA.programs.push(JSON.parse(JSON.stringify(VAL_PROGRAM)));
+      saveData(DATA);
+    }
+  }
 }
 
 function lastPerformance(exerciseName){
@@ -559,12 +647,18 @@ function renderActiveWorkout(){
     const filledCount = entry.sets.filter(s=> s.reps!=='' && s.reps!=null && !isNaN(s.reps)).length;
 
     const rows = entry.sets.map((s,si)=>`
-      <tr>
-        <td>${si+1}</td>
-        <td><input type="number" inputmode="numeric" class="row-reps-input" data-ex="${idx}" data-set="${si}" value="${s.reps===''||s.reps==null?'':s.reps}" placeholder="${target?escapeHtml(target.reps):''}"></td>
-        <td><input type="number" inputmode="decimal" class="row-weight-input" data-ex="${idx}" data-set="${si}" value="${s.weight===''||s.weight==null?'':s.weight}" placeholder="${last?last.weight:''}"></td>
-        <td><button class="icon-btn del-set" data-ex="${idx}" data-set="${si}">${icon('close',14)}</button></td>
-      </tr>
+      <div class="set-row">
+        <div class="set-num">${si+1}</div>
+        <div class="set-field">
+          <label>Reps</label>
+          <input type="number" inputmode="numeric" class="row-reps-input" data-ex="${idx}" data-set="${si}" value="${s.reps===''||s.reps==null?'':s.reps}" placeholder="${target?escapeHtml(target.reps):'-'}">
+        </div>
+        <div class="set-field">
+          <label>Weight</label>
+          <input type="number" inputmode="decimal" class="row-weight-input" data-ex="${idx}" data-set="${si}" value="${s.weight===''||s.weight==null?'':s.weight}" placeholder="${last?last.weight:'-'}">
+        </div>
+        <button class="icon-btn del-set" data-ex="${idx}" data-set="${si}">${icon('close',14)}</button>
+      </div>
     `).join('');
 
     const restChips = [];
@@ -578,18 +672,14 @@ function renderActiveWorkout(){
     return `
       <div class="ex-block" data-idx="${idx}">
         <div class="ex-head" data-idx="${idx}">
-          <span class="name">${escapeHtml(entry.exercise)}${targetHint ? `<span class="hint">${escapeHtml(targetHint)}</span>` : ''}<span class="hint">${escapeHtml(lastHint)}</span></span>
+          <span class="name">${escapeHtml(entry.exercise)}${targetHint ? `<span class="hint hint-target">${escapeHtml(targetHint)}</span>` : ''}<span class="hint hint-last">${escapeHtml(lastHint)}</span></span>
           <span class="row" style="gap:10px;">
             <span class="badge set-count-badge">${filledCount} set${filledCount===1?'':'s'}</span>
             <button class="icon-btn del-ex" data-idx="${idx}">${icon('trash',16)}</button>
           </span>
         </div>
         <div class="ex-body" data-idx="${idx}">
-          ${entry.sets.length ? `
-          <table class="sets">
-            <tr><th>#</th><th>Reps</th><th>Weight</th><th></th></tr>
-            ${rows}
-          </table>` : `<div class="muted" style="margin-bottom:8px;">No sets yet — add one below.</div>`}
+          ${entry.sets.length ? `<div class="set-rows">${rows}</div>` : `<div class="muted" style="margin-bottom:8px;">No sets yet — add one below.</div>`}
           <button class="btn secondary small add-set-btn" data-idx="${idx}">+ Add Set</button>
           <div class="row wrap" style="margin-top:10px; gap:8px;">
             ${restChips.join('')}
@@ -803,7 +893,11 @@ function openProgramEditor(id){
           <button class="icon-btn remove-ex-row-btn" data-day="${dayIdx}" data-ex="${exIdx}">${icon('close',16)}</button>
         </div>
         <div class="row" style="margin-top:6px; gap:8px;">
-          <input type="number" min="1" class="ex-sets-input" data-day="${dayIdx}" data-ex="${exIdx}" value="${ex.sets===''||ex.sets==null?'':ex.sets}" placeholder="Sets">
+          <div class="stepper">
+            <button type="button" class="step-btn" data-day="${dayIdx}" data-ex="${exIdx}" data-dir="-1">−</button>
+            <input type="number" min="1" class="ex-sets-input" data-day="${dayIdx}" data-ex="${exIdx}" value="${ex.sets===''||ex.sets==null?'':ex.sets}" placeholder="Sets">
+            <button type="button" class="step-btn" data-day="${dayIdx}" data-ex="${exIdx}" data-dir="1">+</button>
+          </div>
           <input type="text" class="ex-reps-input" data-day="${dayIdx}" data-ex="${exIdx}" value="${escapeHtml(ex.reps||'')}" placeholder="Reps (e.g. 5–8)">
         </div>
       </div>
@@ -852,6 +946,17 @@ function openProgramEditor(id){
     });
     document.querySelectorAll('.ex-sets-input').forEach(inp=>{
       inp.addEventListener('input', ()=>{ state.days[+inp.dataset.day].exercises[+inp.dataset.ex].sets = inp.value; });
+    });
+    document.querySelectorAll('.step-btn').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        const d = +b.dataset.day, e = +b.dataset.ex, dir = +b.dataset.dir;
+        const ex = state.days[d].exercises[e];
+        let cur = parseInt(ex.sets) || 0;
+        cur = Math.max(1, cur + dir);
+        ex.sets = String(cur);
+        const inp = document.querySelector(`.ex-sets-input[data-day="${d}"][data-ex="${e}"]`);
+        if(inp) inp.value = cur;
+      });
     });
     document.querySelectorAll('.ex-reps-input').forEach(inp=>{
       inp.addEventListener('input', ()=>{ state.days[+inp.dataset.day].exercises[+inp.dataset.ex].reps = inp.value; });
@@ -1227,7 +1332,7 @@ function drawProgress(exerciseName){
   ctx.clearRect(0,0,W,H);
 
   if(points.length===0){
-    ctx.fillStyle = '#8A8271';
+    ctx.fillStyle = '#8A7256';
     ctx.font = '13px sans-serif';
     ctx.fillText('No data for this exercise yet', 12, 80);
   } else {
