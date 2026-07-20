@@ -212,6 +212,9 @@ let DATA = loadData();
 let ACTIVE = loadActive();
 
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function exName(item){ return typeof item === 'string' ? item : item.name; }
+function exMeta(item){ return typeof item === 'string' ? null : item; }
+function fmtRest(sec){ const m = Math.floor(sec/60); const s = sec%60; return m+':'+String(s).padStart(2,'0'); }
 
 /* =========================================================
    TOAST
@@ -322,6 +325,84 @@ function programSchedule(p){
 function nextProgramSlot(p){
   return programSchedule(p).find(item=>!item.session) || null;
 }
+
+/* ---- Seeded starter program ---- */
+const STARTER_PROGRAM = {
+  id: 'seed-upper-lower-10wk',
+  name: 'Upper/Lower 4-Day Split (10 Weeks)',
+  weeks: 10,
+  days: [
+    {
+      id: 'seed-upper-a',
+      name: 'Upper A (Press-Dominant)',
+      notes: 'Rest 2–3 min on the first 3 lifts, 60–90s on the rest. Keep 1–2 reps in reserve on most sets — push the last set closer to failure.',
+      exercises: [
+        { name:'Barbell Bench Press', sets:4, reps:'5–8', restSec:150 },
+        { name:'Weighted Pull-up or Chin-up', sets:4, reps:'5–8', restSec:150 },
+        { name:'Barbell or Chest-Supported Row', sets:3, reps:'6–8', restSec:150 },
+        { name:'Incline Dumbbell Press', sets:3, reps:'6–8', restSec:75 },
+        { name:'Seated Dumbbell Shoulder Press', sets:3, reps:'6–8', restSec:75 },
+        { name:'Dumbbell Lateral Raise', sets:2, reps:'10–15', restSec:75 },
+        { name:'Rope Triceps Pressdown', sets:2, reps:'10–15', restSec:75 }
+      ]
+    },
+    {
+      id: 'seed-lower-a',
+      name: 'Lower A (Squat + RDL)',
+      notes: 'Back squat and RDL are your main progression lifts — treat the ab work as a finisher, not the main fatigue driver.',
+      exercises: [
+        { name:'Back Squat', sets:4, reps:'5–8', restSec:150 },
+        { name:'Romanian Deadlift', sets:4, reps:'5–8', restSec:150 },
+        { name:'Leg Press', sets:3, reps:'6–8', restSec:90 },
+        { name:'Lying Leg Curl', sets:3, reps:'8–12', restSec:75 },
+        { name:'Standing Calf Raise', sets:3, reps:'10–15', restSec:60 },
+        { name:'Hanging Knee Raise or Cable Crunch', sets:2, reps:'10–15', restSec:60 }
+      ]
+    },
+    {
+      id: 'seed-upper-b',
+      name: 'Upper B (Pull-Dominant)',
+      notes: 'Heavy vertical pull leads, then presses. Keep 1–2 reps in reserve and focus on week-to-week progression.',
+      exercises: [
+        { name:'Weighted Pull-up or Heavy Lat Pulldown', sets:4, reps:'5–8', restSec:150 },
+        { name:'Incline Barbell Bench Press', sets:4, reps:'5–8', restSec:150 },
+        { name:'Chest-Supported Row', sets:3, reps:'6–8', restSec:150 },
+        { name:'Close-Grip Bench Press or Weighted Dip', sets:3, reps:'6–8', restSec:90 },
+        { name:'Machine or Dumbbell Shoulder Press', sets:3, reps:'6–8', restSec:90 },
+        { name:'Cable Lateral Raise', sets:2, reps:'10–15', restSec:60 },
+        { name:'Incline Dumbbell Curl', sets:2, reps:'10–15', restSec:60 }
+      ]
+    },
+    {
+      id: 'seed-lower-b',
+      name: 'Lower B (Front/Hack + Deadlift)',
+      notes: 'Front/hack squat and the deadlift variant are your key lifts this session.',
+      exercises: [
+        { name:'Front Squat or Hack Squat', sets:4, reps:'5–8', restSec:150 },
+        { name:'Deadlift Variant (Conventional or Trap-Bar)', sets:3, reps:'5–8', restSec:150 },
+        { name:'Bulgarian Split Squat', sets:3, reps:'6–8 /leg', restSec:90 },
+        { name:'Seated Leg Curl', sets:3, reps:'8–12', restSec:75 },
+        { name:'Seated Calf Raise', sets:3, reps:'10–15', restSec:60 },
+        { name:'Ab Wheel Rollout or Plank', sets:2, reps:'8–12 or 30–60s', restSec:60 }
+      ]
+    }
+  ]
+};
+const SEED_FLAG = 'wt_seed_upperlower4day_v1';
+function seedStarterProgram(){
+  if(localStorage.getItem(SEED_FLAG)) return;
+  localStorage.setItem(SEED_FLAG, '1');
+  if(DATA.programs.some(p=>p.name === STARTER_PROGRAM.name)) return;
+  const known = new Set(DATA.exercises);
+  STARTER_PROGRAM.days.forEach(day=>{
+    day.exercises.forEach(item=>{
+      if(!known.has(item.name)){ DATA.exercises.push(item.name); known.add(item.name); }
+    });
+  });
+  DATA.programs.push(JSON.parse(JSON.stringify(STARTER_PROGRAM)));
+  saveData(DATA);
+}
+
 function lastPerformance(exerciseName){
   for(const s of DATA.sessions){
     const entry = s.entries.find(e=>e.exercise===exerciseName);
@@ -451,7 +532,8 @@ function startProgramWorkout(program, week, dayId){
     programId: program.id,
     programName: program.name,
     week, dayId: day.id, dayName: day.name,
-    entries: day.exercises.map(name=>({ exercise:name, sets:[] }))
+    dayNotes: day.notes || '',
+    entries: day.exercises.map(item=>({ exercise: exName(item), sets:[], target: exMeta(item) }))
   };
   saveActive(ACTIVE);
 }
@@ -463,7 +545,9 @@ function renderActiveWorkout(){
 
   const blocks = ACTIVE.entries.map((entry, idx)=>{
     const last = lastPerformance(entry.exercise);
-    const hint = last ? `Last time: ${last.weight} lbs × ${last.reps}` : 'No previous data';
+    const lastHint = last ? `Last time: ${last.weight} lbs × ${last.reps}` : 'No previous data';
+    const target = entry.target;
+    const targetHint = target ? `Target: ${target.sets} × ${target.reps}` : '';
     const setsRows = entry.sets.map((s,si)=>`
       <tr>
         <td>${si+1}</td>
@@ -472,10 +556,17 @@ function renderActiveWorkout(){
         <td><button class="icon-btn del-set" data-ex="${idx}" data-set="${si}">✕</button></td>
       </tr>
     `).join('');
+    const restChips = [];
+    if(target && target.restSec){
+      restChips.push(`<button class="chip rest-btn" data-sec="${target.restSec}">Rest ${fmtRest(target.restSec)}</button>`);
+    }
+    [60,90,120].forEach(sec=>{
+      if(!target || target.restSec !== sec) restChips.push(`<button class="chip rest-btn" data-sec="${sec}">Rest ${sec}s</button>`);
+    });
     return `
       <div class="ex-block" data-idx="${idx}">
         <div class="ex-head" data-idx="${idx}">
-          <span class="name">${escapeHtml(entry.exercise)}<span class="hint">${escapeHtml(hint)}</span></span>
+          <span class="name">${escapeHtml(entry.exercise)}${targetHint ? `<span class="hint">${escapeHtml(targetHint)}</span>` : ''}<span class="hint">${escapeHtml(lastHint)}</span></span>
           <span class="row" style="gap:10px;">
             <span class="badge">${entry.sets.length} set${entry.sets.length===1?'':'s'}</span>
             <button class="icon-btn del-ex" data-idx="${idx}">🗑</button>
@@ -492,10 +583,8 @@ function renderActiveWorkout(){
             <input type="number" inputmode="decimal" placeholder="Weight" class="weight-input" data-idx="${idx}">
             <button class="btn add-set-btn" data-idx="${idx}">+</button>
           </div>
-          <div class="row" style="margin-top:10px; gap:8px;">
-            <button class="chip rest-btn" data-sec="60">Rest 60s</button>
-            <button class="chip rest-btn" data-sec="90">Rest 90s</button>
-            <button class="chip rest-btn" data-sec="120">Rest 120s</button>
+          <div class="row wrap" style="margin-top:10px; gap:8px;">
+            ${restChips.join('')}
           </div>
         </div>
       </div>
@@ -507,6 +596,7 @@ function renderActiveWorkout(){
       <strong>${escapeHtml(ACTIVE.templateName)}</strong>
       <span class="muted">${new Date(ACTIVE.startedAt).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</span>
     </div>
+    ${ACTIVE.dayNotes ? `<div class="card" style="padding:10px 14px;"><span class="muted">${escapeHtml(ACTIVE.dayNotes)}</span></div>` : ''}
     ${blocks || `<div class="empty"><div class="big">💪</div>No exercises yet. Add one below.</div>`}
     <div class="card">
       <label class="small-label">Add exercise</label>
@@ -656,7 +746,7 @@ function openProgramEditor(id){
   const state = {
     name: prog ? prog.name : '',
     weeks: prog ? prog.weeks : 4,
-    days: prog ? prog.days.map(d=>({ id:d.id, name:d.name, exercises:[...d.exercises] })) : [ { id: uid(), name:'Day 1', exercises:[] } ]
+    days: prog ? prog.days.map(d=>({ id:d.id, name:d.name, notes: d.notes || '', exercises: d.exercises.map(item=> typeof item==='string' ? item : {...item}) })) : [ { id: uid(), name:'Day 1', notes:'', exercises:[] } ]
   };
 
   function daysHtml(){
@@ -666,8 +756,9 @@ function openProgramEditor(id){
           <input type="text" class="day-name-input" data-idx="${idx}" value="${escapeHtml(day.name)}" placeholder="Workout name (e.g. Push Day)" style="flex:1; margin-right:8px;">
           <button class="icon-btn remove-day-btn" data-idx="${idx}">🗑</button>
         </div>
+        <input type="text" class="day-notes-input" data-idx="${idx}" value="${escapeHtml(day.notes||'')}" placeholder="Day notes (optional)" style="margin-bottom:10px;">
         <div class="row wrap day-ex-chips" style="gap:8px;">
-          ${DATA.exercises.map(n=>`<span class="chip day-chip ${day.exercises.includes(n)?'selected':''}" data-idx="${idx}" data-name="${escapeHtml(n)}">${escapeHtml(n)}</span>`).join('')}
+          ${DATA.exercises.map(n=>`<span class="chip day-chip ${day.exercises.some(item=>exName(item)===n)?'selected':''}" data-idx="${idx}" data-name="${escapeHtml(n)}">${escapeHtml(n)}</span>`).join('')}
         </div>
       </div>
     `).join('');
@@ -676,6 +767,9 @@ function openProgramEditor(id){
   function attachDayEvents(){
     document.querySelectorAll('.day-name-input').forEach(inp=>{
       inp.addEventListener('input', ()=>{ state.days[+inp.dataset.idx].name = inp.value; });
+    });
+    document.querySelectorAll('.day-notes-input').forEach(inp=>{
+      inp.addEventListener('input', ()=>{ state.days[+inp.dataset.idx].notes = inp.value; });
     });
     document.querySelectorAll('.remove-day-btn').forEach(b=>{
       b.addEventListener('click', ()=>{
@@ -687,7 +781,7 @@ function openProgramEditor(id){
       chip.addEventListener('click', ()=>{
         const idx = +chip.dataset.idx, name = chip.dataset.name;
         const day = state.days[idx];
-        const pos = day.exercises.indexOf(name);
+        const pos = day.exercises.findIndex(item=>exName(item)===name);
         if(pos>-1) day.exercises.splice(pos,1); else day.exercises.push(name);
         chip.classList.toggle('selected');
       });
@@ -714,7 +808,7 @@ function openProgramEditor(id){
 
   document.getElementById('modal-close').addEventListener('click', closeModal);
   document.getElementById('add-day-btn').addEventListener('click', ()=>{
-    state.days.push({ id: uid(), name: 'Day '+(state.days.length+1), exercises:[] });
+    state.days.push({ id: uid(), name: 'Day '+(state.days.length+1), notes:'', exercises:[] });
     rerenderDays();
   });
   attachDayEvents();
@@ -732,7 +826,7 @@ function openProgramEditor(id){
       id: id || uid(),
       name,
       weeks,
-      days: state.days.map(d=>({ id:d.id, name:d.name.trim(), exercises:[...d.exercises] }))
+      days: state.days.map(d=>({ id:d.id, name:d.name.trim(), notes: (d.notes||'').trim(), exercises: d.exercises.map(item=> typeof item==='string' ? item : {...item}) }))
     };
     if(id) DATA.programs = DATA.programs.map(p=>p.id===id?programObj:p);
     else DATA.programs.push(programObj);
@@ -885,7 +979,7 @@ function renderHistory(){
     function renderDayExercises(){
       const p = DATA.programs.find(x=>x.id===progSel.value);
       const day = p ? p.days.find(d=>d.id===daySel.value) : null;
-      exWrap.innerHTML = day ? day.exercises.map(n=>`<span class="chip" data-name="${escapeHtml(n)}">${escapeHtml(n)}</span>`).join('') : '';
+      exWrap.innerHTML = day ? day.exercises.map(item=>{ const n = exName(item); return `<span class="chip" data-name="${escapeHtml(n)}">${escapeHtml(n)}</span>`; }).join('') : '';
       exWrap.querySelectorAll('.chip').forEach(chip=>{
         chip.addEventListener('click', ()=>{
           searchInput.value = chip.dataset.name;
@@ -1042,7 +1136,7 @@ function renderTemplates(){
   document.querySelectorAll('#library-chips .chip').forEach(chip=>{
     chip.addEventListener('click', ()=>{
       const name = chip.dataset.name;
-      const inUse = DATA.templates.some(t=>t.exercises.includes(name)) || DATA.programs.some(p=>p.days.some(d=>d.exercises.includes(name)));
+      const inUse = DATA.templates.some(t=>t.exercises.includes(name)) || DATA.programs.some(p=>p.days.some(d=>d.exercises.some(item=>exName(item)===name)));
       if(inUse){ toast('Remove from templates/programs first'); return; }
       DATA.exercises = DATA.exercises.filter(n=>n!==name);
       saveData(DATA);
@@ -1118,6 +1212,7 @@ if('serviceWorker' in navigator){
 /* =========================================================
    INIT
 ========================================================= */
+seedStarterProgram();
 renderWorkout();
 </script>
 </body>
