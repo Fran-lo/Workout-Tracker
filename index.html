@@ -206,6 +206,23 @@
   @keyframes shimmer{ 0%{background-position:100% 50%;} 100%{background-position:0 50%;} }
   .skel-line{height:14px; margin-bottom:8px;}
   .skel-card{height:70px; margin-bottom:12px;}
+  .plate-calc-btn{background:none; border:none; color:var(--muted); padding:0; margin-left:3px; cursor:pointer; vertical-align:-2px; display:inline-flex;}
+  .plate-calc-btn:active{color:var(--accent);}
+  .set-row-wrap{margin-bottom:2px;}
+  .set-row-wrap .set-row{margin-bottom:4px;}
+  .set-num.toggle-extra-btn{cursor:pointer; transition:background .12s ease;}
+  .set-num.toggle-extra-btn:active{background:var(--accent-dim);}
+  .set-extra{display:none; padding:0 4px 10px 32px;}
+  .set-extra.open{display:block;}
+  .set-extra-row{display:flex; gap:8px;}
+  .set-extra-row .set-field{flex:0 0 72px;}
+  .set-extra-row .set-field.note-field{flex:1;}
+  .quick-wt-row .chip{padding:6px 11px; font-size:13px;}
+  .superset-wrap{border:2px solid var(--camel); border-radius:14px; padding:8px 8px 2px; margin-bottom:10px;}
+  .superset-wrap .ex-block{margin-bottom:8px;}
+  .superset-wrap .ex-block:last-child{margin-bottom:0;}
+  .superset-label{font-family:var(--font-display); font-size:11px; font-weight:700; color:var(--chocolate); text-transform:uppercase; letter-spacing:.06em; margin:2px 2px 8px; display:flex; align-items:center; gap:5px;}
+  .ex-group-input{width:100px; flex-shrink:0;}
 </style>
 </head>
 <body>
@@ -255,7 +272,9 @@ const ICON_PATHS = {
   moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>',
   upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/>',
-  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M17 5h3a2 2 0 0 1-2 4M7 5H4a2 2 0 0 0 2 4"/>'
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M17 5h3a2 2 0 0 1-2 4M7 5H4a2 2 0 0 0 2 4"/>',
+  plate: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.3"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'
 };
 function icon(name, size){
   size = size || 18;
@@ -328,6 +347,63 @@ function uid(){ return Date.now().toString(36) + Math.random().toString(36).slic
 function exName(item){ return typeof item === 'string' ? item : item.name; }
 function exMeta(item){ return typeof item === 'string' ? null : item; }
 function fmtRest(sec){ const m = Math.floor(sec/60); const s = sec%60; return m+':'+String(s).padStart(2,'0'); }
+
+/* =========================================================
+   PLATE CALCULATOR
+========================================================= */
+const PLATE_SIZES = [20, 15, 10, 5, 2.5, 1.25];
+function platesForWeight(total, bar){
+  bar = (bar==null || isNaN(bar)) ? 20 : Number(bar);
+  total = Number(total) || 0;
+  let perSide = (total - bar) / 2;
+  if(perSide <= 0) return { perSide:0, breakdown:[], remainder:0, bar };
+  let remaining = Math.round(perSide * 100) / 100;
+  const breakdown = [];
+  PLATE_SIZES.forEach(p=>{
+    const count = Math.floor(remaining / p + 1e-9);
+    if(count > 0){
+      breakdown.push({ plate:p, count });
+      remaining = Math.round((remaining - count*p) * 100) / 100;
+    }
+  });
+  return { perSide, breakdown, remainder: remaining, bar };
+}
+function openPlateCalcModal(initialWeight){
+  openModal(`
+    <button class="close-x" id="modal-close">${icon('close',18)}</button>
+    <h3>Plate Calculator</h3>
+    <label class="small-label">Target weight (kg)</label>
+    <input type="number" id="plate-weight-input" inputmode="decimal" value="${initialWeight||''}" placeholder="e.g. 80">
+    <label class="small-label" style="margin-top:12px;">Bar weight (kg)</label>
+    <input type="number" id="plate-bar-input" inputmode="decimal" value="20">
+    <div id="plate-result" style="margin-top:16px;"></div>
+  `);
+  document.getElementById('modal-close').addEventListener('click', closeModal);
+  const wInp = document.getElementById('plate-weight-input');
+  const bInp = document.getElementById('plate-bar-input');
+  function renderResult(){
+    const total = parseFloat(wInp.value);
+    const bar = parseFloat(bInp.value);
+    const resEl = document.getElementById('plate-result');
+    if(!total || isNaN(total)){ resEl.innerHTML = `<div class="muted">Enter a target weight.</div>`; return; }
+    const { perSide, breakdown, remainder } = platesForWeight(total, bar);
+    if(perSide <= 0){ resEl.innerHTML = `<div class="muted">Target weight is at or below the bar.</div>`; return; }
+    if(breakdown.length === 0){
+      resEl.innerHTML = `<div class="muted">No standard plates needed per side.</div>`;
+    } else {
+      resEl.innerHTML = `
+        <div class="muted" style="margin-bottom:8px;">Per side:</div>
+        <div class="row wrap" style="gap:8px;">
+          ${breakdown.map(b=>`<span class="chip">${b.plate}kg × ${b.count}</span>`).join('')}
+        </div>
+        ${remainder > 0 ? `<div class="muted" style="margin-top:10px;">+${remainder}kg per side can't be made with standard plates.</div>` : ''}
+      `;
+    }
+  }
+  wInp.addEventListener('input', renderResult);
+  bInp.addEventListener('input', renderResult);
+  renderResult();
+}
 
 /* =========================================================
    TOAST
@@ -579,6 +655,168 @@ const VAL_PROGRAM = {
 };
 const VAL_SEED_FLAG = 'wt_seed_val_home_v1';
 
+const HYBRID_PROGRAM = {
+  id: 'seed-hybrid-5day-12wk',
+  name: '5-Day Strength & Conditioning Split',
+  weeks: 12,
+  days: [
+    {
+      id: 'seed-hybrid-mon',
+      name: 'Monday — Upper Body Strength',
+      notes: '50–60 min. Rest 2–3 min on main lifts, 60–90 sec on accessories. Build and preserve chest, back, shoulders and arms — controlled reps, finish most sets with 1–3 reps in reserve.',
+      exercises: [
+        { name:'Barbell Bench Press', sets:3, reps:'5–8', restSec:150 },
+        { name:'Pull-ups or Lat Pulldown', sets:3, reps:'6–10', restSec:150 },
+        { name:'Incline Dumbbell Press', sets:3, reps:'8–12', restSec:90 },
+        { name:'Chest-Supported Row', sets:3, reps:'8–12', restSec:90 },
+        { name:'Dumbbell Lateral Raises', sets:2, reps:'12–20', restSec:75 },
+        { name:'Cable Triceps Pushdown', sets:2, reps:'10–15', restSec:75 },
+        { name:'Dumbbell Biceps Curl', sets:2, reps:'10–15', restSec:75 }
+      ]
+    },
+    {
+      id: 'seed-hybrid-tue',
+      name: 'Tuesday — Steady-State Cardio',
+      notes: '35–45 min total, easy to moderate intensity. Choose incline treadmill walk, easy run, stationary bike or elliptical. Maintain a pace where you can speak in full sentences. Focus: improve aerobic fitness and increase energy expenditure without compromising lifting recovery.',
+      exercises: [
+        { name:'Warm-up (Easy Pace)', sets:1, reps:'5 min', restSec:null },
+        { name:'Steady-State Cardio', sets:1, reps:'25–35 min continuous', restSec:null },
+        { name:'Cool-down (Easy Pace)', sets:1, reps:'5 min', restSec:null }
+      ]
+    },
+    {
+      id: 'seed-hybrid-wed',
+      name: 'Wednesday — Lower Body Strength',
+      notes: '50–60 min. Rest 2–3 min on main lifts. Maintain leg size and strength, train the posterior chain, and build a strong base without excessive volume that interferes with cardio.',
+      exercises: [
+        { name:'Barbell Squat or Leg Press', sets:3, reps:'5–8', restSec:150 },
+        { name:'Romanian Deadlift', sets:3, reps:'6–10', restSec:150 },
+        { name:'Bulgarian Split Squat', sets:2, reps:'8–12 /leg', restSec:90 },
+        { name:'Seated or Lying Leg Curl', sets:2, reps:'10–15', restSec:75 },
+        { name:'Standing Calf Raises', sets:2, reps:'10–15', restSec:60 },
+        { name:'Hanging Knee Raises', sets:3, reps:'10–15', restSec:60 }
+      ]
+    },
+    {
+      id: 'seed-hybrid-thu',
+      name: 'Thursday — Conditioning',
+      notes: '30–40 min, controlled effort. Use a stationary bike, elliptical, treadmill or rowing machine. If fatigued or still sore, replace the intervals with 30–40 min of easy steady cardio instead. Focus: sustain harder efforts and recover between them — conditioning, not exhausting yourself before Friday.',
+      exercises: [
+        { name:'Warm-up (Easy Pace)', sets:1, reps:'5 min', restSec:null },
+        { name:'Interval Rounds (Hard/Easy)', sets:5, reps:'2 min hard + 2 min easy recovery', restSec:null },
+        { name:'Easy Cardio Finish', sets:1, reps:'remaining time to 30–40 min total', restSec:null }
+      ]
+    },
+    {
+      id: 'seed-hybrid-fri',
+      name: 'Friday — Full-Body Hypertrophy',
+      notes: '50–60 min. Rest 2 min on compounds, 60–90 sec on accessories. Give your upper body a second growth stimulus, add shoulder and arm volume, and maintain full-body strength.',
+      exercises: [
+        { name:'Overhead Press', sets:3, reps:'6–10', restSec:120 },
+        { name:'Pull-ups or Lat Pulldown', sets:3, reps:'8–12', restSec:120 },
+        { name:'Dumbbell Bench Press', sets:3, reps:'8–12', restSec:90 },
+        { name:'Hip Thrust or Back Extension', sets:3, reps:'8–12', restSec:90 },
+        { name:'Leg Extension', sets:2, reps:'10–15', restSec:75 },
+        { name:'Dumbbell Lateral Raises', sets:2, reps:'12–20', restSec:75 },
+        { name:'Dumbbell Biceps Curl', sets:2, reps:'10–15', restSec:75 },
+        { name:'Cable Triceps Pushdown', sets:2, reps:'10–15', restSec:75 }
+      ]
+    }
+  ]
+};
+const HYBRID_SEED_FLAG = 'wt_seed_hybrid_5day_v1';
+
+const WEEKLY_HYBRID_PROGRAM = {
+  id: 'seed-weekly-hybrid-8wk',
+  name: 'Weekly Hybrid Training Plan (8 Weeks)',
+  weeks: 8,
+  days: [
+    {
+      id: 'seed-wh-mon',
+      name: 'Monday — Upper Body + Arms + Core',
+      notes: 'Keep compound and isolation lifts around 1–2 reps in reserve. Progress reps within range before adding weight.',
+      exercises: [
+        { name:'Slight Incline Dumbbell Press', sets:3, reps:'6–8', restSec:120, group:null },
+        { name:'Weighted Pull-ups', sets:3, reps:'6–8', restSec:120, group:null },
+        { name:'Standing Overhead Press', sets:3, reps:'6–8', restSec:120, group:null },
+        { name:'Chest-Supported Row', sets:3, reps:'8–10', restSec:90, group:null },
+        { name:'Cable Chest Fly', sets:3, reps:'10–15', restSec:75, group:null },
+        { name:'Face Pulls', sets:2, reps:'12–15', restSec:60, group:null },
+        { name:'Incline Dumbbell Curls', sets:3, reps:'10–12', restSec:60, group:null },
+        { name:'Cable Triceps Pushdowns', sets:3, reps:'10–12', restSec:60, group:null },
+        { name:'Ab Wheel Rollouts', sets:3, reps:'6–10', restSec:60, group:null }
+      ]
+    },
+    {
+      id: 'seed-wh-tue',
+      name: 'Tuesday — Zone 2 Cardio',
+      notes: '40–50 min total. Choose cycling, incline treadmill or easy running. Maintain a conversational pace throughout Zone 2.',
+      exercises: [
+        { name:'Warm-up (Easy Pace)', sets:1, reps:'5 min', restSec:null, group:null },
+        { name:'Zone 2 Cardio', sets:1, reps:'35–40 min continuous', restSec:null, group:null },
+        { name:'Cool-down (Easy Pace)', sets:1, reps:'5 min', restSec:null, group:null }
+      ]
+    },
+    {
+      id: 'seed-wh-wed',
+      name: 'Wednesday — Lower Body + Core',
+      notes: 'Legs first, then the two core supersets back-to-back, finishing with Russian twists.',
+      exercises: [
+        { name:'Barbell Back Squat', sets:3, reps:'5–8', restSec:150, group:null },
+        { name:'Single-Leg Romanian Deadlift', sets:3, reps:'8–10 per leg', restSec:90, group:null },
+        { name:'Bulgarian Split Squat', sets:2, reps:'8–10 per leg', restSec:90, group:null },
+        { name:'Standing Calf Raises', sets:3, reps:'12–15', restSec:60, group:null },
+        { name:'Single-Leg Glute Bridges', sets:3, reps:'10–12 per leg, 2–3s pause at top', restSec:60, group:'A' },
+        { name:'Copenhagen Planks', sets:3, reps:'20–30 sec per side', restSec:60, group:'A' },
+        { name:'Dumbbell Plank Pull-Throughs', sets:3, reps:'8–10 per side', restSec:60, group:'B' },
+        { name:'Kettlebell Wood Choppers', sets:3, reps:'10–12 per side', restSec:60, group:'B' },
+        { name:'Russian Twists', sets:2, reps:'20 total twists', restSec:45, group:null }
+      ]
+    },
+    {
+      id: 'seed-wh-thu',
+      name: 'Thursday — Recovery',
+      notes: 'Easy walking plus light mobility work. Nothing here should feel taxing.',
+      exercises: [
+        { name:'Walking', sets:1, reps:'20–30 min easy', restSec:null, group:null },
+        { name:'Hip Flexor Stretch', sets:1, reps:'1–2 min per side', restSec:null, group:null },
+        { name:'Cat-Cow', sets:1, reps:'1–2 min', restSec:null, group:null },
+        { name:'Thoracic Rotations', sets:1, reps:'10–12 per side', restSec:null, group:null },
+        { name:'Ankle Mobility', sets:1, reps:'1–2 min per side', restSec:null, group:null }
+      ]
+    },
+    {
+      id: 'seed-wh-fri',
+      name: 'Friday — Norwegian 4×4 Cardio',
+      notes: 'Use a stationary bike initially. Aim for 85–95% of max heart rate during hard intervals.',
+      exercises: [
+        { name:'Warm-up (Easy Pace)', sets:1, reps:'10 min', restSec:null, group:null },
+        { name:'Hard Interval (85–95% Max HR)', sets:4, reps:'4 min hard + 3 min easy recovery', restSec:null, group:null },
+        { name:'Cool-down (Easy Pace)', sets:1, reps:'5 min', restSec:null, group:null }
+      ]
+    },
+    {
+      id: 'seed-wh-sat',
+      name: 'Saturday — Full Body + Arms + Core',
+      notes: 'Keep 1–2 reps in reserve on compounds and isolations.',
+      exercises: [
+        { name:'Trap-Bar Deadlift', sets:3, reps:'5', restSec:150, group:null },
+        { name:'Slight Incline Dumbbell Press', sets:3, reps:'8–12', restSec:90, group:null },
+        { name:'Seated Cable Row', sets:3, reps:'8–12', restSec:90, group:null },
+        { name:'Cable Chest Fly', sets:2, reps:'12–15', restSec:60, group:null },
+        { name:'Walking Lunges', sets:2, reps:'10 per leg', restSec:60, group:null },
+        { name:'Dumbbell Lateral Raises', sets:3, reps:'12–15', restSec:60, group:null },
+        { name:"Farmer's Carries", sets:3, reps:'30–40 meters', restSec:90, group:null },
+        { name:'Hammer Curls', sets:3, reps:'10–12', restSec:60, group:null },
+        { name:'Overhead Cable Triceps Extensions', sets:3, reps:'10–12', restSec:60, group:null },
+        { name:'Pallof Press', sets:3, reps:'10–12 per side', restSec:60, group:null },
+        { name:'Reverse Crunches', sets:3, reps:'12–15', restSec:45, group:null }
+      ]
+    }
+  ]
+};
+const WEEKLY_HYBRID_SEED_FLAG = 'wt_seed_weekly_hybrid_v1';
+
 function seedStarterProgram(){
   if(!localStorage.getItem(SEED_FLAG)){
     localStorage.setItem(SEED_FLAG, '1');
@@ -603,6 +841,32 @@ function seedStarterProgram(){
         });
       });
       DATA.programs.push(JSON.parse(JSON.stringify(VAL_PROGRAM)));
+      saveData(DATA);
+    }
+  }
+  if(!localStorage.getItem(HYBRID_SEED_FLAG)){
+    localStorage.setItem(HYBRID_SEED_FLAG, '1');
+    if(!DATA.programs.some(p=>p.name === HYBRID_PROGRAM.name)){
+      const known = new Set(DATA.exercises);
+      HYBRID_PROGRAM.days.forEach(day=>{
+        day.exercises.forEach(item=>{
+          if(!known.has(item.name)){ DATA.exercises.push(item.name); known.add(item.name); }
+        });
+      });
+      DATA.programs.push(JSON.parse(JSON.stringify(HYBRID_PROGRAM)));
+      saveData(DATA);
+    }
+  }
+  if(!localStorage.getItem(WEEKLY_HYBRID_SEED_FLAG)){
+    localStorage.setItem(WEEKLY_HYBRID_SEED_FLAG, '1');
+    if(!DATA.programs.some(p=>p.name === WEEKLY_HYBRID_PROGRAM.name)){
+      const known = new Set(DATA.exercises);
+      WEEKLY_HYBRID_PROGRAM.days.forEach(day=>{
+        day.exercises.forEach(item=>{
+          if(!known.has(item.name)){ DATA.exercises.push(item.name); known.add(item.name); }
+        });
+      });
+      DATA.programs.push(JSON.parse(JSON.stringify(WEEKLY_HYBRID_PROGRAM)));
       saveData(DATA);
     }
   }
@@ -731,11 +995,96 @@ function startProgramWorkout(program, week, dayId){
       return {
         exercise: exName(item),
         target: meta,
-        sets: (meta && meta.sets) ? Array.from({length: meta.sets}, ()=>({ reps:'', weight:'' })) : []
+        sets: (meta && meta.sets) ? Array.from({length: meta.sets}, ()=>({ reps:'', weight:'', rpe:'', note:'' })) : []
       };
     })
   };
   saveActive(ACTIVE);
+}
+
+function groupEntries(entries){
+  const groups = [];
+  entries.forEach((entry, idx)=>{
+    const g = (entry.target && entry.target.group) ? entry.target.group : null;
+    const last = groups[groups.length-1];
+    if(g && last && last.group === g){
+      last.items.push({ entry, idx });
+    } else {
+      groups.push({ group: g, items: [{ entry, idx }] });
+    }
+  });
+  return groups;
+}
+
+function renderExerciseBlock(entry, idx){
+  const last = lastPerformance(entry.exercise);
+  const lastHint = last ? `Last time: ${last.weight} kg × ${last.reps}` : 'No previous data';
+  const target = entry.target;
+  const targetHint = target ? `Target: ${target.sets} × ${target.reps}` : '';
+  const filledCount = entry.sets.filter(s=> s.reps!=='' && s.reps!=null && !isNaN(s.reps)).length;
+  const allFilled = entry.sets.length>0 && entry.sets.every(isSetFilled);
+
+  const rows = entry.sets.map((s,si)=>`
+    <div class="set-row-wrap" data-ex="${idx}" data-set="${si}">
+      <div class="set-row" data-ex="${idx}" data-set="${si}">
+        <div class="set-num toggle-extra-btn" data-ex="${idx}" data-set="${si}" title="RPE &amp; notes">${si+1}</div>
+        <div class="set-field">
+          <label>Reps</label>
+          <input type="number" inputmode="numeric" class="row-reps-input" data-ex="${idx}" data-set="${si}" value="${s.reps===''||s.reps==null?'':s.reps}" placeholder="${target?escapeHtml(target.reps):'-'}">
+        </div>
+        <div class="set-field weight-field" data-ex="${idx}" data-set="${si}">
+          <label>Weight <button type="button" class="plate-calc-btn" data-ex="${idx}" data-set="${si}" aria-label="Plate calculator">${icon('plate',12)}</button></label>
+          <input type="number" inputmode="decimal" class="row-weight-input" data-ex="${idx}" data-set="${si}" value="${s.weight===''||s.weight==null?'':s.weight}" placeholder="${last?last.weight:'-'}">
+        </div>
+        <button class="icon-btn del-set" data-ex="${idx}" data-set="${si}">${icon('close',14)}</button>
+      </div>
+      <div class="set-extra ${(s.rpe!==''&&s.rpe!=null)||s.note?'open':''}" data-ex="${idx}" data-set="${si}">
+        <div class="set-extra-row">
+          <div class="set-field">
+            <label>RPE</label>
+            <input type="number" inputmode="decimal" min="1" max="10" step="0.5" class="row-rpe-input" data-ex="${idx}" data-set="${si}" value="${s.rpe===''||s.rpe==null?'':s.rpe}" placeholder="–">
+          </div>
+          <div class="set-field note-field">
+            <label>Note</label>
+            <input type="text" class="row-note-input" data-ex="${idx}" data-set="${si}" value="${escapeHtml(s.note||'')}" placeholder="optional note">
+          </div>
+        </div>
+        <div class="row wrap quick-wt-row" style="margin-top:8px;">
+          <button type="button" class="chip quick-wt-btn" data-ex="${idx}" data-set="${si}" data-delta="-5">−5</button>
+          <button type="button" class="chip quick-wt-btn" data-ex="${idx}" data-set="${si}" data-delta="-2.5">−2.5</button>
+          <button type="button" class="chip quick-wt-btn" data-ex="${idx}" data-set="${si}" data-delta="2.5">+2.5</button>
+          <button type="button" class="chip quick-wt-btn" data-ex="${idx}" data-set="${si}" data-delta="5">+5</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  const restChips = [];
+  if(target && target.restSec){
+    restChips.push(`<button class="chip rest-btn" data-sec="${target.restSec}">Rest ${fmtRest(target.restSec)}</button>`);
+  }
+  [60,90,120].forEach(sec=>{
+    if(!target || target.restSec !== sec) restChips.push(`<button class="chip rest-btn" data-sec="${sec}">Rest ${sec}s</button>`);
+  });
+
+  return `
+    <div class="ex-block" data-idx="${idx}">
+      <div class="ex-head ${allFilled?'all-complete':''}" data-idx="${idx}">
+        <span class="name">${escapeHtml(entry.exercise)}${targetHint ? `<span class="hint hint-target">${escapeHtml(targetHint)}</span>` : ''}<span class="hint hint-last">${escapeHtml(lastHint)}</span></span>
+        <span class="row" style="gap:10px;">
+          <span class="badge set-count-badge">${filledCount} set${filledCount===1?'':'s'}</span>
+          <button class="icon-btn del-ex" data-idx="${idx}">${icon('trash',16)}</button>
+        </span>
+      </div>
+      <div class="ex-body" data-idx="${idx}">
+        ${entry.sets.length ? `<div class="set-rows">${rows}</div>` : `<div class="muted" style="margin-bottom:8px;">No sets yet — add one below.</div>`}
+        <button class="btn secondary small add-set-btn" data-idx="${idx}">+ Add Set</button>
+        <div class="row wrap" style="margin-top:10px; gap:8px;">
+          ${restChips.join('')}
+        </div>
+      </div>
+    </div>
+  `;
 }
 
 function renderActiveWorkout(){
@@ -743,55 +1092,13 @@ function renderActiveWorkout(){
     .filter(name => !ACTIVE.entries.some(e=>e.exercise===name))
     .map(name=>`<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
 
-  const blocks = ACTIVE.entries.map((entry, idx)=>{
-    const last = lastPerformance(entry.exercise);
-    const lastHint = last ? `Last time: ${last.weight} lbs × ${last.reps}` : 'No previous data';
-    const target = entry.target;
-    const targetHint = target ? `Target: ${target.sets} × ${target.reps}` : '';
-    const filledCount = entry.sets.filter(s=> s.reps!=='' && s.reps!=null && !isNaN(s.reps)).length;
-    const allFilled = entry.sets.length>0 && entry.sets.every(isSetFilled);
-
-    const rows = entry.sets.map((s,si)=>`
-      <div class="set-row" data-ex="${idx}" data-set="${si}">
-        <div class="set-num">${si+1}</div>
-        <div class="set-field">
-          <label>Reps</label>
-          <input type="number" inputmode="numeric" class="row-reps-input" data-ex="${idx}" data-set="${si}" value="${s.reps===''||s.reps==null?'':s.reps}" placeholder="${target?escapeHtml(target.reps):'-'}">
-        </div>
-        <div class="set-field weight-field" data-ex="${idx}" data-set="${si}">
-          <label>Weight</label>
-          <input type="number" inputmode="decimal" class="row-weight-input" data-ex="${idx}" data-set="${si}" value="${s.weight===''||s.weight==null?'':s.weight}" placeholder="${last?last.weight:'-'}">
-        </div>
-        <button class="icon-btn del-set" data-ex="${idx}" data-set="${si}">${icon('close',14)}</button>
-      </div>
-    `).join('');
-
-    const restChips = [];
-    if(target && target.restSec){
-      restChips.push(`<button class="chip rest-btn" data-sec="${target.restSec}">Rest ${fmtRest(target.restSec)}</button>`);
+  const groups = groupEntries(ACTIVE.entries);
+  const blocks = groups.map(grp=>{
+    const inner = grp.items.map(({entry, idx})=> renderExerciseBlock(entry, idx)).join('');
+    if(grp.group && grp.items.length > 1){
+      return `<div class="superset-wrap"><div class="superset-label">${icon('plate',12)} Superset ${escapeHtml(grp.group)}</div>${inner}</div>`;
     }
-    [60,90,120].forEach(sec=>{
-      if(!target || target.restSec !== sec) restChips.push(`<button class="chip rest-btn" data-sec="${sec}">Rest ${sec}s</button>`);
-    });
-
-    return `
-      <div class="ex-block" data-idx="${idx}">
-        <div class="ex-head ${allFilled?'all-complete':''}" data-idx="${idx}">
-          <span class="name">${escapeHtml(entry.exercise)}${targetHint ? `<span class="hint hint-target">${escapeHtml(targetHint)}</span>` : ''}<span class="hint hint-last">${escapeHtml(lastHint)}</span></span>
-          <span class="row" style="gap:10px;">
-            <span class="badge set-count-badge">${filledCount} set${filledCount===1?'':'s'}</span>
-            <button class="icon-btn del-ex" data-idx="${idx}">${icon('trash',16)}</button>
-          </span>
-        </div>
-        <div class="ex-body" data-idx="${idx}">
-          ${entry.sets.length ? `<div class="set-rows">${rows}</div>` : `<div class="muted" style="margin-bottom:8px;">No sets yet — add one below.</div>`}
-          <button class="btn secondary small add-set-btn" data-idx="${idx}">+ Add Set</button>
-          <div class="row wrap" style="margin-top:10px; gap:8px;">
-            ${restChips.join('')}
-          </div>
-        </div>
-      </div>
-    `;
+    return inner;
   }).join('');
 
   return `
@@ -902,6 +1209,51 @@ function attachActiveWorkoutEvents(){
       updateExerciseCompletion(exIdx);
     });
   });
+  document.querySelectorAll('.toggle-extra-btn').forEach(b=>{
+    b.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const exIdx = b.dataset.ex, setIdx = b.dataset.set;
+      const extra = document.querySelector(`.set-extra[data-ex="${exIdx}"][data-set="${setIdx}"]`);
+      if(extra) extra.classList.toggle('open');
+    });
+  });
+  document.querySelectorAll('.plate-calc-btn').forEach(b=>{
+    b.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const exIdx = +b.dataset.ex, setIdx = +b.dataset.set;
+      const w = ACTIVE.entries[exIdx].sets[setIdx].weight;
+      openPlateCalcModal(w === '' || w == null ? '' : w);
+    });
+  });
+  document.querySelectorAll('.row-rpe-input').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const exIdx = +inp.dataset.ex, setIdx = +inp.dataset.set;
+      ACTIVE.entries[exIdx].sets[setIdx].rpe = inp.value === '' ? '' : parseFloat(inp.value);
+      saveActive(ACTIVE);
+    });
+  });
+  document.querySelectorAll('.row-note-input').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const exIdx = +inp.dataset.ex, setIdx = +inp.dataset.set;
+      ACTIVE.entries[exIdx].sets[setIdx].note = inp.value;
+      saveActive(ACTIVE);
+    });
+  });
+  document.querySelectorAll('.quick-wt-btn').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const exIdx = +b.dataset.ex, setIdx = +b.dataset.set;
+      const delta = parseFloat(b.dataset.delta);
+      const s = ACTIVE.entries[exIdx].sets[setIdx];
+      const cur = (s.weight===''||s.weight==null||isNaN(s.weight)) ? 0 : Number(s.weight);
+      const next = Math.max(0, Math.round((cur + delta) * 10) / 10);
+      s.weight = next;
+      saveActive(ACTIVE);
+      const inp = document.querySelector(`.row-weight-input[data-ex="${exIdx}"][data-set="${setIdx}"]`);
+      if(inp) inp.value = next;
+      checkSetCompletion(exIdx, setIdx);
+      updateExerciseCompletion(exIdx);
+    });
+  });
   document.querySelectorAll('.del-set').forEach(b=>{
     b.addEventListener('click', ()=>{
       const exIdx = +b.dataset.ex, setIdx = +b.dataset.set;
@@ -915,7 +1267,7 @@ function attachActiveWorkoutEvents(){
   document.querySelectorAll('.add-set-btn').forEach(b=>{
     b.addEventListener('click', ()=>{
       const idx = +b.dataset.idx;
-      ACTIVE.entries[idx].sets.push({ reps:'', weight:'' });
+      ACTIVE.entries[idx].sets.push({ reps:'', weight:'', rpe:'', note:'' });
       saveActive(ACTIVE);
       renderWorkout();
       const body = document.querySelector(`.ex-body[data-idx="${idx}"]`);
@@ -958,10 +1310,17 @@ function attachActiveWorkoutEvents(){
       exercise: e.exercise,
       sets: e.sets
         .filter(s=> s.reps!=='' && s.reps!=null && !isNaN(s.reps))
-        .map(s=>({ reps: Number(s.reps), weight: (s.weight===''||s.weight==null||isNaN(s.weight)) ? 0 : Number(s.weight) }))
+        .map(s=>({
+          reps: Number(s.reps),
+          weight: (s.weight===''||s.weight==null||isNaN(s.weight)) ? 0 : Number(s.weight),
+          rpe: (s.rpe===''||s.rpe==null||isNaN(s.rpe)) ? null : Number(s.rpe),
+          note: (s.note||'').trim() || null
+        }))
     })).filter(e=>e.sets.length>0);
     const totalSets = cleanedEntries.reduce((sum,e)=>sum+e.sets.length,0);
     if(totalSets===0){ toast('Log at least one set first'); return; }
+    const finishedAt = new Date().toISOString();
+    const durationMin = Math.max(1, Math.round((new Date(finishedAt) - new Date(ACTIVE.startedAt)) / 60000));
     const session = {
       id: uid(),
       date: new Date().toISOString(),
@@ -971,6 +1330,9 @@ function attachActiveWorkoutEvents(){
       week: ACTIVE.week || null,
       dayId: ACTIVE.dayId || null,
       dayName: ACTIVE.dayName || null,
+      startedAt: ACTIVE.startedAt,
+      finishedAt,
+      durationMin,
       entries: cleanedEntries
     };
     DATA.sessions.unshift(session);
@@ -1027,10 +1389,10 @@ function openProgramEditor(id){
       exercises: d.exercises.map(item=>{
         const meta = exMeta(item);
         return meta
-          ? { name: meta.name, sets: meta.sets, reps: meta.reps, restSec: meta.restSec||null }
-          : { name: item, sets:'', reps:'', restSec:null };
+          ? { name: meta.name, sets: meta.sets, reps: meta.reps, restSec: meta.restSec||null, group: meta.group||'' }
+          : { name: item, sets:'', reps:'', restSec:null, group:'' };
       })
-    })) : [ { id: uid(), name:'Day 1', notes:'', exercises:[ { name:'', sets:'', reps:'', restSec:null } ] } ]
+    })) : [ { id: uid(), name:'Day 1', notes:'', exercises:[ { name:'', sets:'', reps:'', restSec:null, group:'' } ] } ]
   };
 
   function exerciseRowsHtml(day, dayIdx){
@@ -1050,6 +1412,7 @@ function openProgramEditor(id){
             <button type="button" class="step-btn" data-day="${dayIdx}" data-ex="${exIdx}" data-dir="1">+</button>
           </div>
           <input type="text" class="ex-reps-input" data-day="${dayIdx}" data-ex="${exIdx}" value="${escapeHtml(ex.reps||'')}" placeholder="Reps (e.g. 5–8)">
+          <input type="text" class="ex-group-input" data-day="${dayIdx}" data-ex="${exIdx}" value="${escapeHtml(ex.group||'')}" placeholder="Superset (e.g. A)" maxlength="2">
         </div>
       </div>
     `).join('');
@@ -1112,6 +1475,9 @@ function openProgramEditor(id){
     document.querySelectorAll('.ex-reps-input').forEach(inp=>{
       inp.addEventListener('input', ()=>{ state.days[+inp.dataset.day].exercises[+inp.dataset.ex].reps = inp.value; });
     });
+    document.querySelectorAll('.ex-group-input').forEach(inp=>{
+      inp.addEventListener('input', ()=>{ state.days[+inp.dataset.day].exercises[+inp.dataset.ex].group = inp.value.toUpperCase(); });
+    });
     document.querySelectorAll('.remove-ex-row-btn').forEach(b=>{
       b.addEventListener('click', ()=>{
         const d = +b.dataset.day, e = +b.dataset.ex;
@@ -1121,7 +1487,7 @@ function openProgramEditor(id){
     });
     document.querySelectorAll('.add-ex-row-btn').forEach(b=>{
       b.addEventListener('click', ()=>{
-        state.days[+b.dataset.day].exercises.push({ name:'', sets:'', reps:'', restSec:null });
+        state.days[+b.dataset.day].exercises.push({ name:'', sets:'', reps:'', restSec:null, group:'' });
         rerenderDays();
       });
     });
@@ -1163,7 +1529,7 @@ function openProgramEditor(id){
 
   document.getElementById('modal-close').addEventListener('click', closeModal);
   document.getElementById('add-day-btn').addEventListener('click', ()=>{
-    state.days.push({ id: uid(), name: 'Day '+(state.days.length+1), notes:'', exercises:[ { name:'', sets:'', reps:'', restSec:null } ] });
+    state.days.push({ id: uid(), name: 'Day '+(state.days.length+1), notes:'', exercises:[ { name:'', sets:'', reps:'', restSec:null, group:'' } ] });
     rerenderDays();
   });
   attachDayEvents();
@@ -1190,7 +1556,7 @@ function openProgramEditor(id){
         id: d.id,
         name: d.name.trim(),
         notes: (d.notes||'').trim(),
-        exercises: d.exercises.map(ex=>({ name: ex.name.trim(), sets: +ex.sets, reps: ex.reps.trim(), restSec: ex.restSec || null }))
+        exercises: d.exercises.map(ex=>({ name: ex.name.trim(), sets: +ex.sets, reps: ex.reps.trim(), restSec: ex.restSec || null, group: (ex.group||'').trim() ? (ex.group||'').trim().toUpperCase().slice(0,2) : null }))
       }))
     };
     const known = new Set(DATA.exercises);
@@ -1305,9 +1671,29 @@ function weeklyVolumeSummary(weeksBack){
   return weeks;
 }
 
+function personalRecords(){
+  const map = {};
+  DATA.sessions.forEach(s=>{
+    s.entries.forEach(e=>{
+      e.sets.forEach(st=>{
+        const w = st.weight || 0;
+        if(w <= 0) return;
+        if(!map[e.exercise] || w > map[e.exercise].weight){
+          map[e.exercise] = { weight:w, reps: st.reps||0, date: s.date };
+        }
+      });
+    });
+  });
+  return Object.keys(map).map(name=>({
+    name, weight: map[name].weight, reps: map[name].reps, date: map[name].date,
+    oneRm: estOneRM(map[name].weight, map[name].reps)
+  })).sort((a,b)=> new Date(b.date) - new Date(a.date));
+}
+
 function renderHistory(){
   const el = document.getElementById('view-history');
   const weeks = DATA.sessions.length ? weeklyVolumeSummary(8) : [];
+  const records = DATA.sessions.length ? personalRecords() : [];
 
   el.innerHTML = `
     ${weeks.length ? `
@@ -1315,8 +1701,18 @@ function renderHistory(){
       <strong>Weekly Volume</strong>
       <div class="muted" style="margin-top:2px; margin-bottom:8px;">Sets and total weight moved, last 8 weeks</div>
       <table class="sets">
-        <tr><th>Week of</th><th>Sets</th><th>Volume (lbs)</th></tr>
+        <tr><th>Week of</th><th>Sets</th><th>Volume (kg)</th></tr>
         ${weeks.map(w=>`<tr><td>${w.monday.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</td><td>${w.sets}</td><td>${w.volume.toLocaleString()}</td></tr>`).join('')}
+      </table>
+    </div>` : ''}
+
+    ${records.length ? `
+    <div class="card">
+      <strong>${icon('trophy',14)} Personal Records</strong>
+      <div class="muted" style="margin-top:2px; margin-bottom:8px;">Best logged weight per exercise</div>
+      <table class="sets">
+        <tr><th>Exercise</th><th>Best</th><th>Est. 1RM</th></tr>
+        ${records.map(r=>`<tr><td>${escapeHtml(r.name)}</td><td>${r.weight}kg × ${r.reps}</td><td>${r.oneRm}kg</td></tr>`).join('')}
       </table>
     </div>` : ''}
 
@@ -1360,7 +1756,7 @@ function renderHistory(){
         return `<div class="hist-item" data-id="${s.id}">
           <div class="top"><span>${escapeHtml(s.name)}</span><span class="muted" style="font-weight:400; font-family:var(--font-mono);">${d.toLocaleDateString()}</span></div>
           <div class="row between" style="margin-top:2px;">
-            <span class="muted">${s.entries.length} exercises · ${totalSets} sets</span>
+            <span class="muted">${s.entries.length} exercises · ${totalSets} sets${s.durationMin?` · ${s.durationMin} min`:''}</span>
             ${s.programName ? `<span class="badge">${escapeHtml(s.programName)} · Wk${s.week}</span>` : ''}
           </div>
         </div>`;
@@ -1442,15 +1838,15 @@ function showSessionDetail(id){
     <div style="margin-bottom:10px;">
       <strong>${escapeHtml(e.exercise)}</strong>
       <table class="sets">
-        <tr><th>#</th><th>Reps</th><th>Weight</th></tr>
-        ${e.sets.map((st,i)=>`<tr><td>${i+1}</td><td>${st.reps}</td><td>${st.weight}</td></tr>`).join('')}
+        <tr><th>#</th><th>Reps</th><th>Weight</th><th>RPE</th><th>Note</th></tr>
+        ${e.sets.map((st,i)=>`<tr><td>${i+1}</td><td>${st.reps}</td><td>${st.weight}</td><td>${st.rpe!=null?st.rpe:'–'}</td><td>${st.note?escapeHtml(st.note):'–'}</td></tr>`).join('')}
       </table>
     </div>
   `).join('');
   openModal(`
     <button class="close-x" id="modal-close">${icon('close',18)}</button>
     <h3>${escapeHtml(s.name)}</h3>
-    <div class="muted" style="margin-bottom:14px;">${new Date(s.date).toLocaleString()}</div>
+    <div class="muted" style="margin-bottom:14px;">${new Date(s.date).toLocaleString()}${s.durationMin?` · ${s.durationMin} min`:''}</div>
     ${body}
     <button class="btn danger" id="delete-session-btn" style="margin-top:8px;">${icon('trash',14)} Delete Workout</button>
   `);
@@ -1487,7 +1883,7 @@ function drawProgress(exerciseName){
   const oneRmEl = document.getElementById('progress-1rm');
   if(points.length){
     const latest = points[points.length-1];
-    oneRmEl.innerHTML = `Estimated 1RM (most recent): <strong class="stat-highlight" style="font-size:15px;">${estOneRM(latest.weight, latest.reps)} lbs</strong>`;
+    oneRmEl.innerHTML = `Estimated 1RM (most recent): <strong class="stat-highlight" style="font-size:15px;">${estOneRM(latest.weight, latest.reps)} kg</strong>`;
   } else {
     oneRmEl.textContent = '';
   }
