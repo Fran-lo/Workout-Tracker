@@ -1,10 +1,11 @@
-const CACHE_NAME = 'workout-tracker-v11';
+const CACHE_NAME = 'workout-tracker-v18';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './logo-horse.png'
 ];
 
 self.addEventListener('install', (event) => {
