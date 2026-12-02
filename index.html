@@ -912,6 +912,64 @@ const WEEKLY_HYBRID_PROGRAM = {
 };
 const WEEKLY_HYBRID_SEED_FLAG = 'wt_seed_weekly_hybrid_v1';
 
+const VALS_PLAN_PROGRAM = {
+  id: 'seed-vals-plan-8wk',
+  name: "Val's plan",
+  weeks: 8,
+  days: [
+    {
+      id: 'seed-vp-upper-a',
+      name: 'Upper A — Back & Shoulders',
+      notes: '',
+      exercises: [
+        { name:'Lat pulldown or assisted pull-up', sets:3, reps:'10–12', restSec:null, group:null },
+        { name:'Seated cable row', sets:3, reps:'10–12', restSec:null, group:null },
+        { name:'Dumbbell shoulder press', sets:3, reps:'8–10', restSec:null, group:null },
+        { name:'Dumbbell lateral raise', sets:3, reps:'12–15', restSec:null, group:null },
+        { name:'Face pull', sets:3, reps:'15', restSec:null, group:null },
+        { name:'Rear-delt reverse fly', sets:2, reps:'12–15', restSec:null, group:null }
+      ]
+    },
+    {
+      id: 'seed-vp-lower-a',
+      name: 'Lower A — Glutes & Posterior Chain',
+      notes: 'The heavy anchor day — push progressive overload on the hip thrust. Cable glute kickback removed (no attachment yet); add it back later or sub in a banded kickback / donkey kick for extra isolation volume.',
+      exercises: [
+        { name:'Barbell or dumbbell hip thrust', sets:4, reps:'10–12', restSec:null, group:null },
+        { name:'Romanian deadlift', sets:3, reps:'10–12', restSec:null, group:null },
+        { name:'Bulgarian split squat', sets:3, reps:'10 each leg', restSec:null, group:null },
+        { name:'Standing cable/machine hip abduction', sets:3, reps:'15–20', restSec:null, group:null }
+      ]
+    },
+    {
+      id: 'seed-vp-upper-b',
+      name: 'Upper B — Chest, Biceps & Triceps',
+      notes: 'Chest presses (and Upper A shoulder press) already hit triceps secondarily, but the direct triceps exercise is what gives visible back-of-arm definition.',
+      exercises: [
+        { name:'Incline dumbbell press', sets:3, reps:'10–12', restSec:null, group:null },
+        { name:'Flat dumbbell or machine chest press', sets:3, reps:'10–12', restSec:null, group:null },
+        { name:'Cable chest fly', sets:2, reps:'12–15', restSec:null, group:null },
+        { name:'Dumbbell bicep curl', sets:3, reps:'10–12', restSec:null, group:null },
+        { name:'Hammer curl', sets:2, reps:'12', restSec:null, group:null },
+        { name:'Cable triceps pushdown or overhead dumbbell triceps extension', sets:3, reps:'12–15', restSec:null, group:null }
+      ]
+    },
+    {
+      id: 'seed-vp-lower-b',
+      name: 'Lower B — Glutes & Leg Tone',
+      notes: 'The lighter, higher-rep day. Hip thrust here is a lighter "pump" set — don\'t chase extra weight. On back extensions squeeze glutes at the top, not lower back. Step-ups: knee-to-hip height box, lean slightly forward, drive through the heel.',
+      exercises: [
+        { name:'Reverse lunge (dumbbells in hand)', sets:3, reps:'10–12 each leg', restSec:null, group:null },
+        { name:'Barbell or dumbbell hip thrust', sets:3, reps:'12–15', restSec:null, group:null },
+        { name:'45° hip/back extension machine', sets:3, reps:'12–15', restSec:null, group:null },
+        { name:'Step-up', sets:3, reps:'10–12 each leg', restSec:null, group:null },
+        { name:'Standing cable/machine hip abduction', sets:3, reps:'15–20', restSec:null, group:null }
+      ]
+    }
+  ]
+};
+const VALS_PLAN_SEED_FLAG = 'wt_seed_vals_plan_v1';
+
 function seedStarterProgram(){
   if(!localStorage.getItem(SEED_FLAG)){
     localStorage.setItem(SEED_FLAG, '1');
@@ -962,6 +1020,19 @@ function seedStarterProgram(){
         });
       });
       DATA.programs.push(JSON.parse(JSON.stringify(WEEKLY_HYBRID_PROGRAM)));
+      saveData(DATA);
+    }
+  }
+  if(!localStorage.getItem(VALS_PLAN_SEED_FLAG)){
+    localStorage.setItem(VALS_PLAN_SEED_FLAG, '1');
+    if(!DATA.programs.some(p=>p.name === VALS_PLAN_PROGRAM.name)){
+      const known = new Set(DATA.exercises);
+      VALS_PLAN_PROGRAM.days.forEach(day=>{
+        day.exercises.forEach(item=>{
+          if(!known.has(item.name)){ DATA.exercises.push(item.name); known.add(item.name); }
+        });
+      });
+      DATA.programs.push(JSON.parse(JSON.stringify(VALS_PLAN_PROGRAM)));
       saveData(DATA);
     }
   }
