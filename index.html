@@ -970,6 +970,54 @@ const VALS_PLAN_PROGRAM = {
 };
 const VALS_PLAN_SEED_FLAG = 'wt_seed_vals_plan_v1';
 
+const CORE_PROGRAM = {
+  id: 'seed-core-stability-6wk',
+  name: 'Core & Stability (3-Day)',
+  weeks: 6,
+  days: [
+    {
+      id: 'seed-core-d1',
+      name: 'Day 1 — Stability: Control & Balance',
+      notes: 'No equipment needed. Slow and controlled — brace your abs, keep ribs down and hips level. Rest about 45–60 sec. Stop a set when form slips.',
+      exercises: [
+        { name:'Dead Bug', sets:3, reps:'8–10 per side', restSec:45, group:null },
+        { name:'Bird Dog (3s pause)', sets:3, reps:'8 per side', restSec:45, group:null },
+        { name:'Plank Shoulder Taps', sets:3, reps:'10 per side', restSec:45, group:null },
+        { name:'Side Plank', sets:3, reps:'30–40 sec per side', restSec:45, group:null },
+        { name:'Bear Hold', sets:3, reps:'30–40 sec', restSec:60, group:null }
+      ]
+    },
+    {
+      id: 'seed-core-d2',
+      name: 'Day 2 — Intense Abs Flow',
+      notes: 'Bodyweight only. Three back-to-back flows: do the pair with no rest between, then rest 60–90 sec before the next round. Push the pace, but keep the lower back flat.',
+      exercises: [
+        { name:'Lying Leg Raises', sets:3, reps:'12–15', restSec:null, group:'A' },
+        { name:'Bicycle Crunches', sets:3, reps:'20 total', restSec:75, group:'A' },
+        { name:'Mountain Climbers', sets:3, reps:'30–40 sec', restSec:null, group:'B' },
+        { name:'Plank Jacks', sets:3, reps:'20–30 sec', restSec:75, group:'B' },
+        { name:'Reverse Crunches', sets:3, reps:'12–15', restSec:null, group:'C' },
+        { name:'Russian Twists', sets:3, reps:'20 total twists', restSec:75, group:'C' }
+      ]
+    },
+    {
+      id: 'seed-core-d3',
+      name: 'Day 3 — Stability + Power Flow',
+      notes: 'Start with the stability work (controlled, 45–60 sec rest), then finish with the two flows — pair the exercises back-to-back and rest 60–90 sec between rounds. Optional: hold a dumbbell or a bag of books for the single-leg RDL and carry.',
+      exercises: [
+        { name:'Single-Leg Romanian Deadlift', sets:3, reps:'8–10 per side', restSec:45, group:null },
+        { name:'Copenhagen Planks', sets:3, reps:'20–30 sec per side', restSec:45, group:null },
+        { name:'Plank Up-Downs', sets:3, reps:'10–12', restSec:null, group:'A' },
+        { name:'Bear Crawl Shoulder Taps', sets:3, reps:'10 per side', restSec:75, group:'A' },
+        { name:'Hollow Body Hold', sets:3, reps:'20–30 sec', restSec:null, group:'B' },
+        { name:'V-Ups', sets:3, reps:'10–12', restSec:75, group:'B' },
+        { name:'Suitcase Carry (dumbbell or loaded bag)', sets:3, reps:'30–40 steps per side', restSec:60, group:null }
+      ]
+    }
+  ]
+};
+const CORE_SEED_FLAG = 'wt_seed_core_stability_v3';
+
 function seedStarterProgram(){
   if(!localStorage.getItem(SEED_FLAG)){
     localStorage.setItem(SEED_FLAG, '1');
@@ -1033,6 +1081,25 @@ function seedStarterProgram(){
         });
       });
       DATA.programs.push(JSON.parse(JSON.stringify(VALS_PLAN_PROGRAM)));
+      saveData(DATA);
+    }
+  }
+  if(!localStorage.getItem(CORE_SEED_FLAG)){
+    localStorage.setItem(CORE_SEED_FLAG, '1');
+    const known = new Set(DATA.exercises);
+    CORE_PROGRAM.days.forEach(day=>{
+      day.exercises.forEach(item=>{
+        if(!known.has(item.name)){ DATA.exercises.push(item.name); known.add(item.name); }
+      });
+    });
+    const fresh = JSON.parse(JSON.stringify(CORE_PROGRAM));
+    const idx = DATA.programs.findIndex(p=>p.id === CORE_PROGRAM.id);
+    if(idx >= 0){
+      fresh.lastOpenedAt = DATA.programs[idx].lastOpenedAt;
+      DATA.programs[idx] = fresh;
+      saveData(DATA);
+    } else if(!DATA.programs.some(p=>p.name === CORE_PROGRAM.name)){
+      DATA.programs.push(fresh);
       saveData(DATA);
     }
   }
