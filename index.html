@@ -266,6 +266,12 @@
   .roadmap-wrap{ position:relative; margin:8px auto 4px; }
   .roadmap-svg{ position:absolute; top:0; left:0; z-index:0; }
   .roadmap-path{ fill:none; stroke:var(--border); stroke-width:5; stroke-linecap:round; stroke-linejoin:round; }
+  .roadmap-path.wk-complete{ stroke:var(--success); opacity:.55; }
+  .roadmap-path-gap{ fill:none; stroke:var(--border); stroke-width:3; stroke-dasharray:2 9; stroke-linecap:round; opacity:.8; }
+  .roadmap-week-banner{ position:absolute; left:-20px; right:-20px; display:flex; align-items:center; gap:8px; z-index:1; }
+  .rwb-line{ flex:1; height:2px; background:var(--border); border-radius:2px; }
+  .rwb-pill{ background:var(--navy); color:#EAF6F7; font-family:'Oswald',sans-serif; font-size:12px; letter-spacing:.08em; text-transform:uppercase; padding:5px 12px; border-radius:999px; white-space:nowrap; }
+  .roadmap-week-banner.complete .rwb-pill{ background:var(--success); }
   .roadmap-node-wrap{ position:absolute; display:flex; flex-direction:column; align-items:center; width:84px; z-index:1; }
   .roadmap-node{
     width:54px; height:54px; border-radius:50%; display:flex; align-items:center; justify-content:center;
@@ -1810,18 +1816,48 @@ function buildRoadmap(p){
   const next = nextProgramSlot(p);
   const nextIndex = next ? sched.findIndex(item=>item.week===next.week && item.day.id===next.day.id) : -1;
 
-  const NODE = 54, AMP = 58, ROWH = 92, PADTOP = 36, PADBOTTOM = 30;
+  const NODE = 54, AMP = 58, ROWH = 92, PADTOP = 14, PADBOTTOM = 30, WKGAP = 50;
   const svgW = 240;
   const centerX = svgW/2;
-  const totalH = sched.length*ROWH + PADTOP + PADBOTTOM;
 
-  const points = sched.map((item, i)=>({
-    x: centerX + AMP*Math.sin(i*0.8),
-    y: PADTOP + i*ROWH,
-    item, i
-  }));
+  // y positions: extra space at the start of each week for its banner
+  let yCursor = PADTOP, lastWeek = null;
+  const points = sched.map((item, i)=>{
+    const newWeek = item.week !== lastWeek;
+    if(newWeek){ yCursor += WKGAP; }
+    else { yCursor += ROWH; }
+    lastWeek = item.week;
+    return { x: centerX + AMP*Math.sin(i*0.8), y: yCursor, item, i, newWeek };
+  });
+  const totalH = yCursor + NODE/2 + PADBOTTOM;
 
-  const pathD = points.map((pt,i)=> (i===0?'M':'L') + pt.x.toFixed(1) + ',' + pt.y.toFixed(1)).join(' ');
+  // week groups
+  const weekGroups = [];
+  points.forEach(pt=>{
+    let g = weekGroups[weekGroups.length-1];
+    if(!g || g.week !== pt.item.week){ g = {week:pt.item.week, pts:[]}; weekGroups.push(g); }
+    g.pts.push(pt);
+  });
+
+  let svgInner = '';
+  let bannersHtml = '';
+  weekGroups.forEach((g, gi)=>{
+    const doneCount = g.pts.filter(pt=>!!pt.item.session).length;
+    const complete = doneCount === g.pts.length;
+    const d = g.pts.map((pt,i)=> (i===0?'M':'L') + pt.x.toFixed(1) + ',' + pt.y.toFixed(1)).join(' ');
+    svgInner += `<path class="roadmap-path${complete?' wk-complete':''}" d="${d}"/>`;
+    if(gi < weekGroups.length-1){
+      const last = g.pts[g.pts.length-1], first = weekGroups[gi+1].pts[0];
+      svgInner += `<path class="roadmap-path-gap" d="M${last.x.toFixed(1)},${last.y.toFixed(1)} L${first.x.toFixed(1)},${first.y.toFixed(1)}"/>`;
+    }
+    const top = g.pts[0].y - NODE/2 - 34;
+    bannersHtml += `
+      <div class="roadmap-week-banner${complete?' complete':''}" style="top:${top.toFixed(1)}px;">
+        <span class="rwb-line"></span>
+        <span class="rwb-pill">Week ${g.week} · ${doneCount}/${g.pts.length}${complete?' ✓':''}</span>
+        <span class="rwb-line"></span>
+      </div>`;
+  });
 
   const nodesHtml = points.map(({x,y,item,i})=>{
     const isDone = !!item.session;
@@ -1842,8 +1878,9 @@ function buildRoadmap(p){
     <div class="roadmap-caption">Tap a level to start or review it.</div>
     <div class="roadmap-wrap" style="width:${svgW}px; height:${totalH}px;">
       <svg class="roadmap-svg" width="${svgW}" height="${totalH}" viewBox="0 0 ${svgW} ${totalH}">
-        <path class="roadmap-path" d="${pathD}"/>
+        ${svgInner}
       </svg>
+      ${bannersHtml}
       ${nodesHtml}
     </div>
   `;
